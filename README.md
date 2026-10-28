@@ -368,6 +368,7 @@ Im(L) en fonction de Re(L), `axis equal image` pour des cercles vrais.
 | `arrows` | `false` | flèches de parcours (ω croissants), sur tous les types d'axes ; sur la branche miroir aussi si `mirror=true` |
 | `arrow pos` | `0.25,0.55,0.85` | positions fractionnaires sur la courbe |
 | `arrow tip` | `latex` | type de pointe |
+| `mirror arrows` | `true` | flèches aussi sur la branche conjuguée (sens des ω' croissants) ; `false` = branche ω>0 seulement |
 | `omega marks` | (vide) | liste d'ω : point rouge + étiquette de la valeur sur la courbe, exact (phase déroulée pour Black) |
 | `omega mark style` | `red,mark=*,mark size=2pt` | style des marques |
 | `omega label style` | `above right,\scriptsize` | style des étiquettes |

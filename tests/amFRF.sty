@@ -30,7 +30,8 @@
 %          decorations.markings, which crashes ("Dimension too large")
 %          on curves whose tail converges through near-identical
 %          samples.  On a mirrored Nyquist the conjugate branch gets
-%          arrows at the same positions.
+%          arrows in the direction of increasing omega' = -omega
+%          (chord emitted reversed; disable with "mirror arrows=false").
 %   - NEW: \amPlotSystem[omega marks={w1,w2,...}] — marker + omega
 %          value label at exact frequencies, on every axis type
 %          (correct phase unwrapping for amBlack); styles via
@@ -387,6 +388,7 @@
 \def\amfrfPlotArrows{false}
 \def\amfrfPlotArrowpos{0.25,0.55,0.85}
 \def\amfrfPlotArrowtip{latex}
+\def\amfrfPlotMirrorarrows{true}
 \def\amfrfPlotOmegamarks{}
 \def\amfrfPlotOmegamarkstyle{red,mark=*,mark size=2pt}
 \def\amfrfPlotOmegalabelstyle{font=\scriptsize,inner sep=1pt,above right}
@@ -411,6 +413,10 @@
   arrows/.default=true,
   arrow pos/.code={\def\amfrfPlotArrowpos{#1}},
   arrow tip/.code={\def\amfrfPlotArrowtip{#1}},
+  mirror arrows/.is choice,
+  mirror arrows/true/.code={\def\amfrfPlotMirrorarrows{true}},
+  mirror arrows/false/.code={\def\amfrfPlotMirrorarrows{false}},
+  mirror arrows/.default=true,
   omega marks/.code={\def\amfrfPlotOmegamarks{#1}},
   omega mark style/.code={\def\amfrfPlotOmegamarkstyle{#1}},
   omega label style/.code={\def\amfrfPlotOmegalabelstyle{#1}},
@@ -2459,12 +2465,29 @@
            + ( \l_tmpa_int + 3 ) * \l__amfrf_logstep_fp ) }
   \exp_args:Nx \__amfrf_eval_mark:n { \fp_use:N \l_tmpa_fp }
   \__amfrf_arrow_coords:
-  \use:x
+  % Direction of increasing omega:
+  %   main branch   — stored order i -> i+3 (omega: +min -> +max);
+  %   mirror branch — index i is omega' = -omega_i, which DECREASES
+  %   with i, so increasing omega' (-max -> -min) goes i+3 -> i:
+  %   the chord is emitted reversed.
+  \bool_if:NTF \l__amfrf_arrow_mirror_bool
   {
-    \exp_not:N \addplot
-    [ \exp_not:V \l__amfrf_arrow_opts_tl ,
-      -\amfrfPlotArrowtip , forget~plot ]
-    coordinates { ( \tl_use:N \l_tmpd_tl ) ( \tl_use:N \l_tmpb_tl ) } ;
+    \use:x
+    {
+      \exp_not:N \addplot
+      [ \exp_not:V \l__amfrf_arrow_opts_tl ,
+        -\amfrfPlotArrowtip , forget~plot ]
+      coordinates { ( \tl_use:N \l_tmpb_tl ) ( \tl_use:N \l_tmpd_tl ) } ;
+    }
+  }
+  {
+    \use:x
+    {
+      \exp_not:N \addplot
+      [ \exp_not:V \l__amfrf_arrow_opts_tl ,
+        -\amfrfPlotArrowtip , forget~plot ]
+      coordinates { ( \tl_use:N \l_tmpd_tl ) ( \tl_use:N \l_tmpb_tl ) } ;
+    }
   }
 }
 
@@ -2580,14 +2603,18 @@
         { \__amfrf_do_addplot_mirror:N \l__amfrf_nyquist_mirror_coords_tl }
       }
       \__amfrf_plot_arrows:
-      % Same arrow positions on the conjugate branch.
+      % Same arrow positions on the conjugate branch (in the
+      % direction of increasing omega': chord emitted reversed).
       \tl_if_eq:NnT \g__amfrf_current_axis_tl { nyquist }
       {
         \str_if_eq:VnT \amfrfNyquistMirror { true }
         {
-          \bool_set_true:N \l__amfrf_arrow_mirror_bool
-          \__amfrf_plot_arrows:
-          \bool_set_false:N \l__amfrf_arrow_mirror_bool
+          \str_if_eq:VnT \amfrfPlotMirrorarrows { true }
+          {
+            \bool_set_true:N \l__amfrf_arrow_mirror_bool
+            \__amfrf_plot_arrows:
+            \bool_set_false:N \l__amfrf_arrow_mirror_bool
+          }
         }
       }
     }

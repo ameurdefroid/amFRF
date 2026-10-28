@@ -24,6 +24,11 @@
 }
 % Ordre 3 : G = K / ((1+j*tau*w) * (1 + 2*xi*j*w/wn + (j*w/wn)^2))
 % Spirale caractéristique traversant plusieurs quadrants.
+% Integrateur pur : lieu complet = axe imaginaire, les deux branches
+% doivent etre flechees de facon continue (vers l'origine en omega->inf).
+\amSystem[name=int]{
+  \amIntegrator[K=1]
+}
 \amSystem[name=g3]{
   \amGain[K=2]
   \amFirstOrder[tau=1]
@@ -63,6 +68,11 @@
 \section*{Nyquist grille dB + miroir}
 \begin{amNyquist}[xmin=-1.5,xmax=1.5,ymin=-1.5,ymax=1.5,grid db=true,mirror=true]
   \amPlotSystem[name=fo,ultra thick]
+\end{amNyquist}
+
+\section*{Nyquist lieu complet intégrateur : flèches des deux branches}
+\begin{amNyquist}[xmin=-0.6,xmax=0.6,ymin=-2.2,ymax=2.2,unit circle=true,mirror=true]
+  \amPlotSystem[name=int,ultra thick,blue,arrows,arrow pos={0.15,0.5,0.85}]
 \end{amNyquist}
 
 \end{document}

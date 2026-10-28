@@ -964,8 +964,9 @@ types d'axes (Bode, Black, Nyquist).
 style de la courbe. Implémentées par des segments tangents évalués
 exactement (et non par \texttt{decorations.markings}, qui échoue sur
 les courbes dont les échantillons finaux se superposent). Sur un
-Nyquist avec \key{mirror=true}, la branche conjuguée reçoit les
-mêmes flèches.}
+Nyquist avec \key{mirror=true}, la branche conjuguée est fléchée dans
+le sens des $\omega'$ croissants ($-\omega_{\max}\to-\omega_{\min}$)~;
+\key{mirror arrows=false} ne flèche que la branche $\omega>0$.}
 
 \keyentry{arrow pos=<liste>}{0.25,0.55,0.85}%
 {Positions fractionnaires des flèches le long de la courbe.}
