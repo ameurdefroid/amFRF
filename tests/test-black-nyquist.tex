@@ -1,0 +1,68 @@
+% ============================================================
+% test-black-nyquist.tex
+% Objectif : tester les environnements amBlack et amNyquist (v1.3).
+% Verifier :
+%   - compilation sans erreur
+%   - Bode existant inchange (retrocompatibilite)
+%   - amBlack : courbe gain(dB) vs phase(deg), abaque de Nichols
+%     (contours -3 dB, -6 dB, +6 dB visibles)
+%   - amNyquist : lieu Re/Im, cercle unite, point critique (-1,0),
+%     grille dB, branche miroir
+%   - 1er ordre K=1 tau=1 : passe par (-45 deg, -3.01 dB) a omega=1
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\amSystem[name=sys]{
+  \amIntegrator[K=1]
+  \amLeadLag[T1=12,T2=1.2]
+}
+\amSystem[name=fo]{
+  \amFirstOrder[K=1,tau=1]
+}
+% Ordre 3 : G = K / ((1+j*tau*w) * (1 + 2*xi*j*w/wn + (j*w/wn)^2))
+% Spirale caractéristique traversant plusieurs quadrants.
+\amSystem[name=g3]{
+  \amGain[K=2]
+  \amFirstOrder[tau=1]
+  \amSecondOrder[omega=1,xi=0.5]
+}
+
+\section*{Bode (existant, non regression)}
+\begin{amBode}[xmin=0.01,xmax=100]
+  \begin{amGainAxis}
+    \amPlotSystem[name=sys]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}
+    \amPlotSystem[name=sys]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\section*{Black avec abaque}
+\begin{amBlack}[xmin=-360,xmax=0,ymin=-30,ymax=20,abaque=true]
+  \amPlotSystem[name=sys,ultra thick]
+\end{amBlack}
+
+\section*{Nyquist cercle unite + point critique}
+\begin{amNyquist}[xmin=-2,xmax=1,unit circle=true]
+  \amPlotSystem[name=sys,ultra thick]
+\end{amNyquist}
+
+\section*{Black 1er ordre (passe par -45 deg, -3.01 dB a omega=1)}
+\begin{amBlack}[xmin=-120,xmax=0,ymin=-30,ymax=10,omega min=0.01,omega max=100]
+  \amPlotSystem[name=fo,ultra thick,red]
+\end{amBlack}
+
+\section*{Nyquist grille dB (cercles M) + ordre 3, fleches + marques}
+\begin{amNyquist}[xmin=-2.5,xmax=2.5,ymin=-2.5,ymax=1.5,unit circle=true,grid db=true]
+  \amPlotSystem[name=g3,ultra thick,red,arrows,omega marks={0.5,1,2}]
+\end{amNyquist}
+
+\section*{Nyquist grille dB + miroir}
+\begin{amNyquist}[xmin=-1.5,xmax=1.5,ymin=-1.5,ymax=1.5,grid db=true,mirror=true]
+  \amPlotSystem[name=fo,ultra thick]
+\end{amNyquist}
+
+\end{document}

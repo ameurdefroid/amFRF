@@ -1,12 +1,42 @@
 ﻿% amFRF.sty
 % A Frequency Response Framework for LaTeX
-% Version 1.2
-% Date: 2026-10-28
-%
+% Version 1.3
+% Date: 2026-10-28 
 % Historique des versions
 % =======================
 %
-% v1.2 (2026-10-28) — version courante
+% v1.3 (2026-10-28) — version courante
+%   - NEW: amBlack environment — abaque de Black(-Nichols): courbe de
+%          gain (dB) en fonction de la phase (deg), parametree par omega.
+%          Optional "abaque=true" draws the Nichols grid (iso-gain and
+%          iso-phase contours of the closed loop T=L/(1+L)), computed
+%          analytically in expl3 (no gnuplot, no stored data tables).
+%   - NEW: amNyquist environment — lieu de Nyquist Im(L) vs Re(L), with
+%          optional unit circle, critical point (-1,0), "grid db" M-
+%          circles of the closed loop T=L/(1+L) (constant closed-loop
+%          gain in dB; 0 dB is the vertical line Re=-1/2), and optional
+%          mirror=true to also plot the L(-jw) branch.
+%   - API: both environments share the Bode evaluation engine; the
+%          frequency sweep is set by the new keys "omega min"/"omega max"
+%          (xmin/xmax/ymin/ymax remain DISPLAY limits there), and
+%          \amPlotSystem works unchanged inside them.  mode=asymptotic
+%          is meaningless there and is ignored (warning emitted).
+%   - NEW: \amBlackSetup / \amNyquistSetup — same pattern as
+%          \amBodeSetup: known keys persist, unknown keys are kept as
+%          persistent PGFPlots axis defaults.
+%   - NEW: \amPlotSystem[arrows] — direction arrows along the curve in
+%          the direction of increasing omega ("arrow pos", "arrow tip").
+%          Implemented as short tangent \addplot chords rather than
+%          decorations.markings, which crashes ("Dimension too large")
+%          on curves whose tail converges through near-identical
+%          samples.  On a mirrored Nyquist the conjugate branch gets
+%          arrows at the same positions.
+%   - NEW: \amPlotSystem[omega marks={w1,w2,...}] — marker + omega
+%          value label at exact frequencies, on every axis type
+%          (correct phase unwrapping for amBlack); styles via
+%          "omega mark style" / "omega label style".
+%
+% v1.2 (2026-10-28)
 %   - BUG: asymptotic gain asymptote of \amPI and \amPIDseries was
 %          anchored with offset 20*log10(K) at omega=1 instead of
 %          20*log10(K/Ti): the low-frequency asymptote of a PI/PID is
@@ -111,7 +141,7 @@
 
 \NeedsTeXFormat{LaTeX2e}[2020-02-02]
 \RequirePackage{expl3}
-\ProvidesExplPackage{amFRF}{2026-08-09}{1.1}{A Frequency Response Framework}
+\ProvidesExplPackage{amFRF}{2026-10-28}{1.3}{A Frequency Response Framework}
 
 \RequirePackage{xparse}
 
@@ -119,6 +149,7 @@
 \ExplSyntaxOff
 \RequirePackage{pgfplots}
 \pgfplotsset{compat=1.18}
+
 
 % log10(x) helper — PGFPlots/pgfmath does not provide log10 natively.
 % Available in any PGFPlots expression as logten(x).
@@ -150,7 +181,12 @@
 { xmin~(#1)~>=~xmax~(#2):~frequency~axis~will~be~reversed. }
 \msg_new:nnn { amFRF } { no-axis }
 { \amPlotSystem~called~outside~an~axis~environment. \\
-  Wrap~it~in~amAxis,~amGainAxis,~or~amPhaseAxis. }
+  Wrap~it~in~amAxis,~amGainAxis,~amPhaseAxis,~amBlack,~or~amNyquist. }
+\msg_new:nnn { amFRF } { no-asymptotic }
+{ mode=#1~is~not~supported~in~amBlack~and~amNyquist. \\
+  The~real~curve~is~plotted~instead. }
+\msg_new:nnn { amFRF } { invalid-omega-range }
+{ omega~min~(#1)~>=~omega~max~(#2):~frequency~sampling~will~be~reversed. }
 \msg_new:nnn { amFRF } { tf-zero-coeff }
 { \amTF:~all~numerator~or~denominator~coefficients~are~zero. \\
   The~system~will~produce~degenerate~results. }
@@ -348,6 +384,13 @@
 \def\amfrfPlotLegendentry{}
 \def\amfrfPlotSamples{}
 \def\amfrfPlotMode{real}
+\def\amfrfPlotArrows{false}
+\def\amfrfPlotArrowpos{0.25,0.55,0.85}
+\def\amfrfPlotArrowtip{latex}
+\def\amfrfPlotOmegamarks{}
+\def\amfrfPlotOmegamarkstyle{red,mark=*,mark size=2pt}
+\def\amfrfPlotOmegalabelstyle{font=\scriptsize,inner sep=1pt,above right}
+\def\amfrfPlotOmegamarklabels{true}
 \def\amfrfPlotAsymStyle{densely dashed}
 % Empty by default (not "false"): lets \__amfrf_do_addplot_asym:N fall
 % through to its mode-dependent default (hidden for mode=both, shown
@@ -362,6 +405,19 @@
   legend entry/.code={\def\amfrfPlotLegendentry{#1}},
   samples/.code={\def\amfrfPlotSamples{#1}},
   mode/.code={\def\amfrfPlotMode{#1}},
+  arrows/.is choice,
+  arrows/true/.code={\def\amfrfPlotArrows{true}},
+  arrows/false/.code={\def\amfrfPlotArrows{false}},
+  arrows/.default=true,
+  arrow pos/.code={\def\amfrfPlotArrowpos{#1}},
+  arrow tip/.code={\def\amfrfPlotArrowtip{#1}},
+  omega marks/.code={\def\amfrfPlotOmegamarks{#1}},
+  omega mark style/.code={\def\amfrfPlotOmegamarkstyle{#1}},
+  omega label style/.code={\def\amfrfPlotOmegalabelstyle{#1}},
+  omega mark labels/.is choice,
+  omega mark labels/true/.code={\def\amfrfPlotOmegamarklabels{true}},
+  omega mark labels/false/.code={\def\amfrfPlotOmegamarklabels{false}},
+  omega mark labels/.default=true,
   asymptotic style/.code={\def\amfrfPlotAsymStyle{#1}},
   asymptotic legend/.code={\def\amfrfPlotAsymLegend{#1}},
   .unknown/.code={\amfrf@AccumUnknown\amfrfPlotUnknown}
@@ -519,6 +575,183 @@
   den/.store in=\amfrfTFDen,
 }
 
+% ============================================================
+% amBlack options (abaque de Black : gain dB vs phase deg)
+% ============================================================
+% Known keys:
+%   xmin, xmax        — phase axis limits (degrees)
+%   ymin, ymax        — gain axis limits (dB)
+%   omega min, omega max — frequency sampling range (rad/s); the
+%                       display limits above do NOT set the sweep
+%   samples           — number of frequency sample points
+%   width, height     — figure size (scale only axis)
+%   xlabel, ylabel    — axis labels (={} to remove)
+%   abaque            — true/false: draw the Nichols grid (iso-gain
+%                       and iso-phase contours of T = L/(1+L))
+%   abaque gains      — comma list of closed-loop gains (dB)
+%   abaque phases     — comma list of closed-loop phases (deg, any
+%                       value in (-360,0]); values in (-180,0) draw
+%                       the arc Im(L)<0, values in (-360,-180) the
+%                       conjugate arc Im(L)>0
+%   abaque samples    — points per contour
+%   abaque gain style / abaque phase style / abaque label style
+%   abaque labels     — true/false: label each contour
+%
+% Unknown keys are forwarded to \begin{axis}[...]; those given through
+% \amBlackSetup persist until overridden by an environment-level key.
+% ============================================================
+\def\amfrfBlackXmin{-360}
+\def\amfrfBlackXmax{0}
+\def\amfrfBlackYmin{-40}
+\def\amfrfBlackYmax{30}
+\def\amfrfBlackOmegamin{0.01}
+\def\amfrfBlackOmegamax{100}
+\def\amfrfBlackSamples{200}
+\def\amfrfBlackWidth{10cm}
+\def\amfrfBlackHeight{8cm}
+\def\amfrfBlackXlabel{Phase~(\unit{\degree})}
+\def\amfrfBlackYlabel{Gain~(\unit{\decibel})}
+\def\amfrfBlackAbaque{false}
+\def\amfrfBlackAbaqueGains{-30,-25,-20,-15,-12,-10,-8,-6,-5,-4,-3,-2,-1,-0.5,-0.2,0,0.2,0.5,1,2,2.3,3,4,5,6,8,10}
+\def\amfrfBlackAbaquePhases{-1,-3,-6,-10,-15,-20,-30,-45,-60,-75,-90,-105,-120,-135,-150,-165,-170,-175,-185,-190,-195,-210,-225,-240,-255,-270,-285,-300,-315,-330,-340,-345,-350,-354,-357,-359}
+\def\amfrfBlackAbaqueSamples{120}
+\def\amfrfBlackAbaqueGainStyle{gray!60,very thin,densely dashed}
+\def\amfrfBlackAbaquePhaseStyle{gray!60,very thin}
+\def\amfrfBlackAbaqueLabelStyle{inner sep=0.5pt,fill=white,fill opacity=0.7,text opacity=1,font=\scriptsize,text=black!70}
+\def\amfrfBlackAbaqueLabels{true}
+% Unknown axis keys: \amfrfBlackUnknown collects env-level keys (reset
+% at each \begin{amBlack}), \amfrfBlackSetupUnknown accumulates those
+% given to \amBlackSetup (persistent until a same key is re-set).
+\def\amfrfBlackUnknown{}
+\def\amfrfBlackSetupUnknown{}
+\pgfkeys{
+  /amfrf/black/.is family,
+  /amfrf/black,
+  xmin/.store in=\amfrfBlackXmin,
+  xmax/.store in=\amfrfBlackXmax,
+  ymin/.store in=\amfrfBlackYmin,
+  ymax/.store in=\amfrfBlackYmax,
+  omega min/.store in=\amfrfBlackOmegamin,
+  omega max/.store in=\amfrfBlackOmegamax,
+  samples/.store in=\amfrfBlackSamples,
+  width/.store in=\amfrfBlackWidth,
+  height/.store in=\amfrfBlackHeight,
+  xlabel/.store in=\amfrfBlackXlabel,
+  ylabel/.store in=\amfrfBlackYlabel,
+  abaque/.is choice,
+  abaque/true/.code={\def\amfrfBlackAbaque{true}},
+  abaque/false/.code={\def\amfrfBlackAbaque{false}},
+  abaque/.default=true,
+  abaque gains/.store in=\amfrfBlackAbaqueGains,
+  abaque phases/.store in=\amfrfBlackAbaquePhases,
+  abaque samples/.store in=\amfrfBlackAbaqueSamples,
+  abaque gain style/.store in=\amfrfBlackAbaqueGainStyle,
+  abaque phase style/.store in=\amfrfBlackAbaquePhaseStyle,
+  abaque label style/.store in=\amfrfBlackAbaqueLabelStyle,
+  abaque labels/.is choice,
+  abaque labels/true/.code={\def\amfrfBlackAbaqueLabels{true}},
+  abaque labels/false/.code={\def\amfrfBlackAbaqueLabels{false}},
+  abaque labels/.default=true,
+  .unknown/.code={\amfrf@AccumUnknown\amfrfBlackUnknown}
+}
+
+% ============================================================
+% amNyquist options (lieu de Nyquist : Im(L) vs Re(L))
+% ============================================================
+%   xmin/xmax/ymin/ymax — display limits of the Re/Im plane
+%   omega min, omega max — frequency sampling range (rad/s)
+%   samples             — frequency sample count
+%   width, height       — figure size (scale only axis)
+%   xlabel, ylabel      — axis labels (={} to remove)
+%   unit circle         — true/false: draw the unit circle
+%   unit circle style   — style of the unit circle
+%   critical point      — true/false: mark the critical point (-1,0)
+%   critical point style, critical label, critical label text,
+%   critical label style
+%   mirror              — true/false: also plot L(-jw) (conjugate)
+%   mirror style        — style appended to the mirror curve
+%   grid db             — true/false: M-circles of the closed loop
+%                         T = L/(1+L) (constant closed-loop gain in dB;
+%                         0 dB is the vertical line Re = -1/2)
+%   grid db values      — comma list of dB values for the M-circles
+%   grid db style, grid db labels, grid db label style
+% ============================================================
+\def\amfrfNyquistXmin{-2}
+\def\amfrfNyquistXmax{1.5}
+\def\amfrfNyquistYmin{-2}
+\def\amfrfNyquistYmax{2}
+\def\amfrfNyquistOmegamin{0.01}
+\def\amfrfNyquistOmegamax{100}
+\def\amfrfNyquistSamples{200}
+\def\amfrfNyquistWidth{8cm}
+\def\amfrfNyquistHeight{8cm}
+\def\amfrfNyquistXlabel{$\mathrm{Re}$}
+\def\amfrfNyquistYlabel{$\mathrm{Im}$}
+\def\amfrfNyquistUnitcircle{false}
+\def\amfrfNyquistUnitcircleStyle{gray!70,thin}
+\def\amfrfNyquistCritical{true}
+\def\amfrfNyquistCriticalStyle{red,mark=+,mark size=4pt,very thick,only marks}
+\def\amfrfNyquistCriticalLabel{true}
+\def\amfrfNyquistCriticalLabelText{$(-1,j0)$}
+\def\amfrfNyquistCriticalLabelStyle{font=\scriptsize,red,below left}
+\def\amfrfNyquistMirror{false}
+\def\amfrfNyquistMirrorStyle{densely dashed}
+\def\amfrfNyquistDbgrid{false}
+\def\amfrfNyquistDbgridValues{-20,-12,-6,-3,0,3,6,12,20}
+\def\amfrfNyquistDbgridStyle{gray!50,very thin,densely dashed}
+\def\amfrfNyquistDbgridLabels{true}
+\def\amfrfNyquistDbgridLabelStyle{inner sep=0.5pt,fill=white,fill opacity=0.7,text opacity=1,font=\scriptsize,text=black!60}
+\def\amfrfNyquistUnknown{}
+\def\amfrfNyquistSetupUnknown{}
+\pgfkeys{
+  /amfrf/nyquist/.is family,
+  /amfrf/nyquist,
+  xmin/.store in=\amfrfNyquistXmin,
+  xmax/.store in=\amfrfNyquistXmax,
+  ymin/.store in=\amfrfNyquistYmin,
+  ymax/.store in=\amfrfNyquistYmax,
+  omega min/.store in=\amfrfNyquistOmegamin,
+  omega max/.store in=\amfrfNyquistOmegamax,
+  samples/.store in=\amfrfNyquistSamples,
+  width/.store in=\amfrfNyquistWidth,
+  height/.store in=\amfrfNyquistHeight,
+  xlabel/.store in=\amfrfNyquistXlabel,
+  ylabel/.store in=\amfrfNyquistYlabel,
+  unit circle/.is choice,
+  unit circle/true/.code={\def\amfrfNyquistUnitcircle{true}},
+  unit circle/false/.code={\def\amfrfNyquistUnitcircle{false}},
+  unit circle/.default=true,
+  unit circle style/.store in=\amfrfNyquistUnitcircleStyle,
+  critical point/.is choice,
+  critical point/true/.code={\def\amfrfNyquistCritical{true}},
+  critical point/false/.code={\def\amfrfNyquistCritical{false}},
+  critical point/.default=true,
+  critical point style/.store in=\amfrfNyquistCriticalStyle,
+  critical label/.is choice,
+  critical label/true/.code={\def\amfrfNyquistCriticalLabel{true}},
+  critical label/false/.code={\def\amfrfNyquistCriticalLabel{false}},
+  critical label/.default=true,
+  critical label text/.store in=\amfrfNyquistCriticalLabelText,
+  critical label style/.store in=\amfrfNyquistCriticalLabelStyle,
+  mirror/.is choice,
+  mirror/true/.code={\def\amfrfNyquistMirror{true}},
+  mirror/false/.code={\def\amfrfNyquistMirror{false}},
+  mirror/.default=true,
+  mirror style/.store in=\amfrfNyquistMirrorStyle,
+  grid db/.is choice,
+  grid db/true/.code={\def\amfrfNyquistDbgrid{true}},
+  grid db/false/.code={\def\amfrfNyquistDbgrid{false}},
+  grid db/.default=true,
+  grid db values/.store in=\amfrfNyquistDbgridValues,
+  grid db style/.store in=\amfrfNyquistDbgridStyle,
+  grid db labels/.is choice,
+  grid db labels/true/.code={\def\amfrfNyquistDbgridLabels{true}},
+  grid db labels/false/.code={\def\amfrfNyquistDbgridLabels{false}},
+  grid db labels/.default=true,
+  grid db label style/.store in=\amfrfNyquistDbgridLabelStyle,
+  .unknown/.code={\amfrf@AccumUnknown\amfrfNyquistUnknown}
+}
+
 \ExplSyntaxOn
 
 % ============================================================
@@ -571,6 +804,9 @@
 \tl_new:N  \l__amfrf_plot_unknown_keys_tl
 \tl_new:N  \l__amfrf_plot_options_tl
 \tl_new:N  \l__amfrf_plot_mode_tl
+\tl_new:N  \l__amfrf_plot_arrows_tl    % unused
+\tl_new:N  \l__amfrf_arrow_opts_tl     % style layer for arrow chords
+\tl_new:N  \l__amfrf_plot_omegamarks_tl
 \tl_new:N  \l__amfrf_plot_asym_style_tl
 \tl_new:N  \l__amfrf_plot_asym_legend_tl
 % Holds a custom legend label for the asymptote curve when
@@ -620,7 +856,46 @@
 \tl_new:N   \l__amfrf_plot_samples_tl
 \tl_new:N   \l__amfrf_axis_limits_tl
 \tl_new:N   \l__amfrf_axis_allopts_tl
-\bool_new:N \l__amfrf_zero_warned_bool   % true if K=0 warning already emitted
+\bool_new:N \l__amfrf_zero_warned_bool
+% true while drawing arrows on the conjugate (mirror) Nyquist branch.
+\bool_new:N \l__amfrf_arrow_mirror_bool   % true if K=0 warning already emitted
+
+% --- Black / Nyquist (v1.3) ---
+% Dedicated frequency bounds: in amBlack/amNyquist the displayed axis
+% limits are phase/Re/Im, so the omega sweep uses its own fp pair.
+\fp_new:N  \l__amfrf_freq_min_fp
+\fp_new:N  \l__amfrf_freq_max_fp
+% Parametric coordinate lists: (phase deg, gain dB) for Black and the
+% true complex values (Re, Im) / (Re, -Im) for Nyquist and its mirror.
+\tl_new:N  \l__amfrf_black_coords_tl
+\tl_new:N  \l__amfrf_nyquist_coords_tl
+\tl_new:N  \l__amfrf_nyquist_mirror_coords_tl
+\fp_new:N  \l__amfrf_Re_t_fp
+\fp_new:N  \l__amfrf_Im_t_fp
+% --- Nichols abaque scratch (v1.3) ---
+\fp_new:N  \l__amfrf_aba_ymin_fp    % visible window (dB), for clipping
+\fp_new:N  \l__amfrf_aba_ymax_fp
+\fp_new:N  \l__amfrf_aba_m_fp       % closed-loop |T| (linear) / scratch
+\fp_new:N  \l__amfrf_aba_xc_fp      % contour circle centre x
+\fp_new:N  \l__amfrf_aba_cy_fp      % contour circle centre y
+\fp_new:N  \l__amfrf_aba_r_fp       % contour circle radius
+\fp_new:N  \l__amfrf_aba_rmax_fp    % outermost dB-grid radius (Nyquist)
+\fp_new:N  \l__amfrf_aba_lx_fp      % current L point, real part
+\fp_new:N  \l__amfrf_aba_ly_fp      % current L point, imaginary part
+\fp_new:N  \l__amfrf_aba_msq_fp    % |L|^2
+\fp_new:N  \l__amfrf_aba_arg_fp     % phase (deg, normalised to (-360,0])
+\fp_new:N  \l__amfrf_aba_psi_fp     % target closed-loop phase (deg)
+\fp_new:N  \l__amfrf_aba_theta_fp   % parametric angle along a circle
+\fp_new:N  \l__amfrf_aba_x_fp       % current Black coords: phase, gain
+\fp_new:N  \l__amfrf_aba_y_fp
+\fp_new:N  \l__amfrf_aba_xprev_fp   % previous x for wrap detection
+\fp_new:N  \l__amfrf_aba_lblx_fp    % label anchor (topmost visible pt)
+\fp_new:N  \l__amfrf_aba_lbly_fp
+\tl_new:N  \l__amfrf_aba_coords_tl  % current segment coordinates
+\tl_new:N  \l__amfrf_aba_lbl_tl     % label text for current contour
+\int_new:N \l__amfrf_aba_samples_int
+\bool_new:N \l__amfrf_aba_seg_bool  % a segment is currently open
+\bool_new:N \l__amfrf_aba_lbl_bool  % a label anchor was found
 
 % --- New block parameters (v1.1) ---
 \fp_new:N  \l__amfrf_secondorder_K_fp
@@ -797,6 +1072,7 @@
   \tl_set:Nx \l__amfrf_plot_style_tl   { \amfrfPlotStyle }
   \tl_set:Nx \l__amfrf_plot_samples_tl { \amfrfPlotSamples }
   \tl_set:Nx \l__amfrf_plot_mode_tl    { \amfrfPlotMode }
+  \tl_set:Nx \l__amfrf_plot_omegamarks_tl { \exp_not:o { \amfrfPlotOmegamarks } }
   \tl_set:Nx \l__amfrf_plot_asym_style_tl { \amfrfPlotAsymStyle }
   % \exp_not:o protects a custom legend text (may contain math, \frac,
   % font commands, …) exactly like \l__amfrf_plot_legend_tl below.
@@ -1736,6 +2012,9 @@
 {
 \tl_clear:N \l__amfrf_gain_coords_tl
 \tl_clear:N \l__amfrf_phase_coords_tl
+\tl_clear:N \l__amfrf_black_coords_tl
+\tl_clear:N \l__amfrf_nyquist_coords_tl
+\tl_clear:N \l__amfrf_nyquist_mirror_coords_tl
 \fp_set:Nn \l__amfrf_phase_prev_fp { 0 }
 % Reset the zero-gain flag so the warning fires once per \amPlotSystem call.
 \bool_set_false:N \l__amfrf_zero_warned_bool
@@ -1748,8 +2027,11 @@
     \int_set:Nn \l__amfrf_axis_samples_int { 1 }
   }
 
-\fp_set:Nn \l__amfrf_logmin_fp { ln ( \l__amfrf_axis_xmin_fp ) / ln ( 10 ) }
-\fp_set:Nn \l__amfrf_logmax_fp { ln ( \l__amfrf_axis_xmax_fp ) / ln ( 10 ) }
+% Frequency sweep bounds: for Bode axes these equal the axis xmin/xmax
+% (set in \__amfrf_start_axis:nnn); for amBlack/amNyquist they are the
+% independent "omega min"/"omega max" keys.
+\fp_set:Nn \l__amfrf_logmin_fp { ln ( \l__amfrf_freq_min_fp ) / ln ( 10 ) }
+\fp_set:Nn \l__amfrf_logmax_fp { ln ( \l__amfrf_freq_max_fp ) / ln ( 10 ) }
 \fp_set:Nn \l__amfrf_logstep_fp
 {
   ( \l__amfrf_logmax_fp - \l__amfrf_logmin_fp )
@@ -1838,6 +2120,27 @@
 { ( \fp_use:N \l__amfrf_omega_fp , \fp_use:N \l__amfrf_mag_fp ) }
 \tl_put_right:Nx \l__amfrf_phase_coords_tl
 { ( \fp_use:N \l__amfrf_omega_fp , \fp_use:N \l__amfrf_phase_fp ) }
+% Parametric planes (v1.3):
+%   Black   = (unwrapped phase deg, gain dB)
+%   Nyquist = true complex value (Re, Im).  Blocks that bypass (Re,Im)
+%   — only \amDelay — contribute their angle through phase_exact, so
+%   the true value is recovered by rotating (Re,Im) by phase_exact.
+\tl_put_right:Nx \l__amfrf_black_coords_tl
+{ ( \fp_use:N \l__amfrf_phase_fp , \fp_use:N \l__amfrf_mag_fp ) }
+\fp_set:Nn \l__amfrf_Re_t_fp
+{
+\l__amfrf_Re_fp * cosd ( \l__amfrf_phase_exact_fp )
+- \l__amfrf_Im_fp * sind ( \l__amfrf_phase_exact_fp )
+}
+\fp_set:Nn \l__amfrf_Im_t_fp
+{
+\l__amfrf_Re_fp * sind ( \l__amfrf_phase_exact_fp )
++ \l__amfrf_Im_fp * cosd ( \l__amfrf_phase_exact_fp )
+}
+\tl_put_right:Nx \l__amfrf_nyquist_coords_tl
+{ ( \fp_use:N \l__amfrf_Re_t_fp , \fp_use:N \l__amfrf_Im_t_fp ) }
+\tl_put_right:Nx \l__amfrf_nyquist_mirror_coords_tl
+{ ( \fp_use:N \l__amfrf_Re_t_fp , \fp_eval:n { - \l__amfrf_Im_t_fp } ) }
 }
 }
 
@@ -1955,6 +2258,274 @@
   }
 }
 
+% ============================================================
+% Omega marks (v1.3): exact single-point evaluation with unwrap
+% ============================================================
+% Evaluate the CURRENT system (\l__amfrf_plot_name_tl) at
+% \l__amfrf_omega_fp, producing phase (unwrapped+exact), mag (dB) and
+% the true complex value (Re_t, Im_t).  Identical maths to the main
+% sampling loop of \__amfrf_compute_coords:n.
+\cs_new_protected:Nn \__amfrf_eval_once:
+{
+  \fp_set:Nn \l__amfrf_Re_fp { 1 }
+  \fp_set:Nn \l__amfrf_Im_fp { 0 }
+  \fp_set:Nn \l__amfrf_phase_exact_fp { 0 }
+  \seq_map_inline:cn
+  { \__amfrf_system_seq_name:V \l__amfrf_plot_name_tl }
+  { ##1 }
+  \fp_set:Nn \l__amfrf_phase_raw_fp
+  { atand ( \l__amfrf_Im_fp , \l__amfrf_Re_fp ) }
+  \fp_set:Nn \l__amfrf_delta_fp
+  { \l__amfrf_phase_prev_fp
+    - 360 * round ( \l__amfrf_phase_prev_fp / 360 ) }
+  \fp_set:Nn \l__amfrf_delta_fp
+  { \l__amfrf_phase_raw_fp - \l__amfrf_delta_fp }
+  \fp_set:Nn \l__amfrf_delta_fp
+  { \l__amfrf_delta_fp - 360 * round ( \l__amfrf_delta_fp / 360 ) }
+  \fp_set:Nn \l__amfrf_phase_fp
+  { \l__amfrf_phase_prev_fp + \l__amfrf_delta_fp }
+  \fp_set_eq:NN \l__amfrf_phase_prev_fp \l__amfrf_phase_fp
+  \fp_set:Nn \l__amfrf_phase_fp
+  { \l__amfrf_phase_fp + \l__amfrf_phase_exact_fp }
+  \fp_compare:nNnTF
+  { \l__amfrf_Re_fp * \l__amfrf_Re_fp
+    + \l__amfrf_Im_fp * \l__amfrf_Im_fp } = { 0 }
+  { \fp_set:Nn \l__amfrf_mag_fp { -1000 } }
+  {
+    \fp_set:Nn \l__amfrf_mag_fp
+    { 10 * ln ( \l__amfrf_Re_fp^2 + \l__amfrf_Im_fp^2 ) / ln ( 10 ) }
+  }
+  \fp_set:Nn \l__amfrf_Re_t_fp
+  {
+    \l__amfrf_Re_fp * cosd ( \l__amfrf_phase_exact_fp )
+    - \l__amfrf_Im_fp * sind ( \l__amfrf_phase_exact_fp )
+  }
+  \fp_set:Nn \l__amfrf_Im_t_fp
+  {
+    \l__amfrf_Re_fp * sind ( \l__amfrf_phase_exact_fp )
+    + \l__amfrf_Im_fp * cosd ( \l__amfrf_phase_exact_fp )
+  }
+}
+
+% Evaluate at mark omega #1 with a correct phase unwrap: walk the same
+% logarithmic grid as the curve from freq min, then evaluate exactly
+% at #1.  Cost ~ samples+1 block evaluations per mark.
+\cs_new_protected:Nn \__amfrf_eval_mark:n
+{
+  \fp_set:Nn \l__amfrf_logmin_fp { ln ( \l__amfrf_freq_min_fp ) / ln ( 10 ) }
+  \fp_set:Nn \l__amfrf_logmax_fp { ln ( \l__amfrf_freq_max_fp ) / ln ( 10 ) }
+  \fp_set:Nn \l__amfrf_logstep_fp
+  { ( \l__amfrf_logmax_fp - \l__amfrf_logmin_fp ) / \l__amfrf_axis_samples_int }
+  \int_set:Nn \l_tmpa_int
+  {
+    \fp_eval:n
+    {
+      ceil ( ( ln ( #1 ) / ln ( 10 ) - \l__amfrf_logmin_fp )
+             / \l__amfrf_logstep_fp )
+    }
+  }
+  \int_compare:nNnT \l_tmpa_int < { 0 } { \int_zero:N \l_tmpa_int }
+  \int_compare:nNnT \l_tmpa_int > \l__amfrf_axis_samples_int
+  { \int_set_eq:NN \l_tmpa_int \l__amfrf_axis_samples_int }
+  \fp_set:Nn \l__amfrf_phase_prev_fp { 0 }
+  \int_step_inline:nnn { 0 } { \l_tmpa_int - 1 }
+  {
+    \fp_set:Nn \l__amfrf_omega_fp
+    { 10 ^ ( \l__amfrf_logmin_fp + ##1 * \l__amfrf_logstep_fp ) }
+    \__amfrf_eval_once:
+  }
+  \fp_set:Nn \l__amfrf_omega_fp { #1 }
+  \__amfrf_eval_once:
+}
+
+% Emit one omega mark + label on the current axis.  #1 = omega (text).
+\cs_new_protected:Nn \__amfrf_plot_omega_mark:n
+{
+  \__amfrf_eval_mark:n { #1 }
+  \tl_if_eq:NnTF \g__amfrf_current_axis_tl { gain }
+  {
+    \tl_set:Nx \l_tmpb_tl
+    { \fp_use:N \l__amfrf_omega_fp , \fp_use:N \l__amfrf_mag_fp }
+  }
+  {
+    \tl_if_eq:NnTF \g__amfrf_current_axis_tl { phase }
+    {
+      \tl_set:Nx \l_tmpb_tl
+      { \fp_use:N \l__amfrf_omega_fp , \fp_use:N \l__amfrf_phase_fp }
+    }
+    {
+      \tl_if_eq:NnTF \g__amfrf_current_axis_tl { black }
+      {
+        \tl_set:Nx \l_tmpb_tl
+        { \fp_use:N \l__amfrf_phase_fp , \fp_use:N \l__amfrf_mag_fp }
+      }
+      {
+        \tl_set:Nx \l_tmpb_tl
+        { \fp_use:N \l__amfrf_Re_t_fp , \fp_use:N \l__amfrf_Im_t_fp }
+      }
+    }
+  }
+  \use:x
+  {
+    \exp_not:N \addplot
+    [ \exp_not:o { \amfrfPlotOmegamarkstyle } , only~marks , forget~plot ]
+    coordinates { ( \tl_use:N \l_tmpb_tl ) } ;
+  }
+  \str_if_eq:VnT \amfrfPlotOmegamarklabels { true }
+  {
+    \use:x
+    {
+      \exp_not:N \node [ \exp_not:o { \amfrfPlotOmegalabelstyle } ]
+      at ( \tl_use:N \l_tmpb_tl ) { $ #1 $ } ;
+    }
+  }
+}
+
+% Emit every requested omega mark on the current axis.
+\cs_new_protected:Nn \__amfrf_plot_omega_marks:
+{
+  \tl_if_empty:NF \l__amfrf_plot_omegamarks_tl
+  {
+    \clist_set:NV \l_tmpa_clist \l__amfrf_plot_omegamarks_tl
+    \clist_map_inline:Nn \l_tmpa_clist
+    { \__amfrf_plot_omega_mark:n { ##1 } }
+  }
+}
+
+% ============================================================
+% Direction arrows (v1.3): short tangent segments, NOT decorations
+% ============================================================
+% \addplot postaction decorations.markings crashes ("Dimension too
+% large") on curves whose tail converges with near-identical
+% consecutive samples (zero-length segments).  Instead, each arrow is
+% a 2-point \addplot between omegas i and i+3 of the log grid,
+% evaluated exactly with the mark machinery — a chord that tracks the
+% curve tangent and inherits the curve's own style.
+
+% Map the current fp results to "x , y" for the current axis type,
+% conjugating on the mirror Nyquist branch when the flag is set.
+\cs_new_protected:Nn \__amfrf_arrow_coords:
+{
+  \tl_if_eq:NnTF \g__amfrf_current_axis_tl { gain }
+  {
+    \tl_set:Nx \l_tmpb_tl
+    { \fp_use:N \l__amfrf_omega_fp , \fp_use:N \l__amfrf_mag_fp }
+  }
+  {
+    \tl_if_eq:NnTF \g__amfrf_current_axis_tl { phase }
+    {
+      \tl_set:Nx \l_tmpb_tl
+      { \fp_use:N \l__amfrf_omega_fp , \fp_use:N \l__amfrf_phase_fp }
+    }
+    {
+      \tl_if_eq:NnTF \g__amfrf_current_axis_tl { black }
+      {
+        \tl_set:Nx \l_tmpb_tl
+        { \fp_use:N \l__amfrf_phase_fp , \fp_use:N \l__amfrf_mag_fp }
+      }
+      {
+        \bool_if:NTF \l__amfrf_arrow_mirror_bool
+        {
+          \tl_set:Nx \l_tmpb_tl
+          { \fp_use:N \l__amfrf_Re_t_fp ,
+            \fp_eval:n { - \l__amfrf_Im_t_fp } }
+        }
+        {
+          \tl_set:Nx \l_tmpb_tl
+          { \fp_use:N \l__amfrf_Re_t_fp , \fp_use:N \l__amfrf_Im_t_fp }
+        }
+      }
+    }
+  }
+}
+
+% Draw one arrow chord at fractional position #1 of the log grid.
+\cs_new_protected:Nn \__amfrf_plot_arrow_at:n
+{
+  \int_set:Nn \l_tmpa_int
+  { \fp_eval:n { floor ( #1 * \l__amfrf_axis_samples_int + 0.5 ) } }
+  \int_compare:nNnT \l_tmpa_int > { \l__amfrf_axis_samples_int - 3 }
+  { \int_set:Nn \l_tmpa_int { \l__amfrf_axis_samples_int - 3 } }
+  \int_compare:nNnT \l_tmpa_int < { 0 } { \int_zero:N \l_tmpa_int }
+  % chord start: grid omega i
+  \fp_set:Nn \l_tmpa_fp
+  { 10 ^ ( \l__amfrf_logmin_fp + \l_tmpa_int * \l__amfrf_logstep_fp ) }
+  \exp_args:Nx \__amfrf_eval_mark:n { \fp_use:N \l_tmpa_fp }
+  \__amfrf_arrow_coords:
+  \tl_set_eq:NN \l_tmpd_tl \l_tmpb_tl
+  % chord end: grid omega i+3
+  \fp_set:Nn \l_tmpa_fp
+  { 10 ^ ( \l__amfrf_logmin_fp
+           + ( \l_tmpa_int + 3 ) * \l__amfrf_logstep_fp ) }
+  \exp_args:Nx \__amfrf_eval_mark:n { \fp_use:N \l_tmpa_fp }
+  \__amfrf_arrow_coords:
+  \use:x
+  {
+    \exp_not:N \addplot
+    [ \exp_not:V \l__amfrf_arrow_opts_tl ,
+      -\amfrfPlotArrowtip , forget~plot ]
+    coordinates { ( \tl_use:N \l_tmpd_tl ) ( \tl_use:N \l_tmpb_tl ) } ;
+  }
+}
+
+% Emit every requested direction arrow on the current axis.
+% The arrow layer inherits style + forwarded keys of the curve.
+\cs_new_protected:Nn \__amfrf_plot_arrows:
+{
+  \str_if_eq:VnT \amfrfPlotArrows { true }
+  {
+    \tl_clear:N \l__amfrf_arrow_opts_tl
+    \tl_if_empty:NF \l__amfrf_plot_style_tl
+    { \tl_set_eq:NN \l__amfrf_arrow_opts_tl \l__amfrf_plot_style_tl }
+    \tl_if_empty:NF \l__amfrf_plot_unknown_keys_tl
+    {
+      \tl_if_empty:NF \l__amfrf_arrow_opts_tl
+      { \tl_put_right:Nn \l__amfrf_arrow_opts_tl { , } }
+      \tl_put_right:NV \l__amfrf_arrow_opts_tl
+        \l__amfrf_plot_unknown_keys_tl
+    }
+    \fp_set:Nn \l__amfrf_logmin_fp
+    { ln ( \l__amfrf_freq_min_fp ) / ln ( 10 ) }
+    \fp_set:Nn \l__amfrf_logstep_fp
+    { ( ln ( \l__amfrf_freq_max_fp ) / ln ( 10 ) - \l__amfrf_logmin_fp )
+      / \l__amfrf_axis_samples_int }
+    \clist_set:NV \l_tmpa_clist \amfrfPlotArrowpos
+    \clist_map_inline:Nn \l_tmpa_clist
+    { \__amfrf_plot_arrow_at:n { ##1 } }
+  }
+}
+
+% Mirror-curve variant (Nyquist, v1.3): same option layers as
+% \__amfrf_do_addplot:N plus forget plot and the amNyquist "mirror
+% style" appended last so it overrides the inherited curve style.
+% Never produces a legend entry.
+\cs_new_protected:Nn \__amfrf_do_addplot_mirror:N
+{
+  \tl_clear:N \l__amfrf_plot_options_tl
+  \tl_if_empty:NF \l__amfrf_plot_style_tl
+  {
+    \tl_put_right:Nx \l__amfrf_plot_options_tl
+    { \tl_use:N \l__amfrf_plot_style_tl }
+  }
+  \tl_if_empty:NF \l__amfrf_plot_unknown_keys_tl
+  {
+    \tl_if_empty:NF \l__amfrf_plot_options_tl
+    { \tl_put_right:Nn \l__amfrf_plot_options_tl { , } }
+    \tl_put_right:NV \l__amfrf_plot_options_tl \l__amfrf_plot_unknown_keys_tl
+  }
+  \tl_if_empty:NF \l__amfrf_plot_options_tl
+  { \tl_put_right:Nn \l__amfrf_plot_options_tl { , } }
+  \tl_put_right:Nn \l__amfrf_plot_options_tl { forget~plot, }
+  \tl_put_right:Nx \l__amfrf_plot_options_tl
+  { \exp_not:o { \amfrfNyquistMirrorStyle } }
+  \use:x
+  {
+    \exp_not:N \addplot
+    [ \exp_not:V \l__amfrf_plot_options_tl ]
+    coordinates { \tl_use:N #1 } ;
+  }
+}
+
 \cs_new_protected:Nn \__amfrf_plot_system:n
 {
   \group_begin:
@@ -1964,6 +2535,8 @@
   \tl_clear:N \l__amfrf_plot_legend_tl
   \tl_clear:N \l__amfrf_plot_samples_tl
   \tl_clear:N \l__amfrf_plot_mode_tl
+  \tl_clear:N \l__amfrf_plot_arrows_tl
+  \tl_clear:N \l__amfrf_plot_omegamarks_tl
   \tl_clear:N \l__amfrf_plot_asym_style_tl
   \tl_clear:N \l__amfrf_plot_asym_legend_tl
   \tl_clear:N \l__amfrf_plot_asym_legend_text_tl
@@ -1984,6 +2557,41 @@
     % Per-plot samples override.
     \tl_if_empty:NF \l__amfrf_plot_samples_tl
     { \int_set:Nn \l__amfrf_axis_samples_int { \l__amfrf_plot_samples_tl } }
+    % amBlack / amNyquist use dedicated parametric coordinate lists and
+    % do not support the asymptotic modes.
+    \bool_set_false:N \l_tmpa_bool
+    \tl_if_eq:NnT \g__amfrf_current_axis_tl { black }
+    { \bool_set_true:N \l_tmpa_bool }
+    \tl_if_eq:NnT \g__amfrf_current_axis_tl { nyquist }
+    { \bool_set_true:N \l_tmpa_bool }
+    \bool_if:NTF \l_tmpa_bool
+    {
+      \tl_if_eq:NnF \l__amfrf_plot_mode_tl { real }
+      {
+        \msg_warning:nnx { amFRF } { no-asymptotic }
+        { \tl_use:N \l__amfrf_plot_mode_tl }
+      }
+      \__amfrf_compute_coords:V \l__amfrf_plot_name_tl
+      \tl_if_eq:NnTF \g__amfrf_current_axis_tl { black }
+      { \__amfrf_do_addplot:N \l__amfrf_black_coords_tl }
+      {
+        \__amfrf_do_addplot:N \l__amfrf_nyquist_coords_tl
+        \str_if_eq:VnT \amfrfNyquistMirror { true }
+        { \__amfrf_do_addplot_mirror:N \l__amfrf_nyquist_mirror_coords_tl }
+      }
+      \__amfrf_plot_arrows:
+      % Same arrow positions on the conjugate branch.
+      \tl_if_eq:NnT \g__amfrf_current_axis_tl { nyquist }
+      {
+        \str_if_eq:VnT \amfrfNyquistMirror { true }
+        {
+          \bool_set_true:N \l__amfrf_arrow_mirror_bool
+          \__amfrf_plot_arrows:
+          \bool_set_false:N \l__amfrf_arrow_mirror_bool
+        }
+      }
+    }
+    {
     % Mode: real (default), asymptotic, both.
     \tl_if_eq:NnTF \l__amfrf_plot_mode_tl { asymptotic }
     {
@@ -2006,7 +2614,11 @@
         \__amfrf_do_addplot:N \l__amfrf_plot_coords_tl
       }
       { \__amfrf_do_addplot:N \l__amfrf_plot_coords_tl }
+      \__amfrf_plot_arrows:
     }
+    }
+    % omega marks (if any) — on top of the curves, all axis types.
+    \__amfrf_plot_omega_marks:
   }
   {
     \msg_warning:nnx { amFRF } { undefined-system }
@@ -2059,6 +2671,10 @@
       % Parse user options; they may override xmin, xmax, samples, axis sep,
       % tick distances, and accumulate unknown PGFPlots keys.
       \__amfrf_parse_axis_options:n { #3 }
+      % Frequency sweep = displayed axis range for Bode axes (updated by
+      % any axis-level xmin/xmax override applied by the parse above).
+      \fp_set_eq:NN \l__amfrf_freq_min_fp \l__amfrf_axis_xmin_fp
+      \fp_set_eq:NN \l__amfrf_freq_max_fp \l__amfrf_axis_xmax_fp
       % Guard: warn if xmin >= xmax.
       % Note: \fp_compare:nNnT takes a SINGLE token as relation.
       % >= is two tokens; use the equivalent "NOT <" form instead:
@@ -2243,6 +2859,499 @@ height=\amfrfBodeHeightaxis }
 }
 
 % ============================================================
+% Nichols abaque engine (v1.3) — analytic contour computation
+% ============================================================
+% Closed loop T = L/(1+L).  In the L plane:
+%   - iso-gain contours |T| = M are circles of centre
+%     xc = M^2/(1-M^2) on the real axis and radius R = M/|1-M^2|
+%     (M=1 degenerates to the vertical line Re = -1/2);
+%   - iso-phase contours arg T = psi are circle arcs through 0 and -1,
+%     centred at (-1/2, 1/(2 tan psi)) with radius sqrt(1/4 + cy^2).
+% Each circle is parametrised and every sample point L is converted to
+% Black coordinates:  x = arg L (deg, mapped to (-360,0]),
+%                     y = 20 log10 |L|.
+% For iso-phase arcs, arg T is evaluated per sample and only points
+% matching psi (+-3 deg) are kept, which selects exactly one of the two
+% arcs of the circle (the other belongs to psi+180).
+% Segments are closed whenever the contour leaves the visible window,
+% crosses the phase wrap (|dx| > 180 deg) or hits a singularity
+% (L ~ 0), so the clipped curves stay clean.
+% ============================================================
+
+% Emit the currently accumulated abaque segment (if any) as an
+% \addplot with the option list #1, then reset it.
+\cs_new_protected:Nn \__amfrf_abaque_emit_segment:n
+{
+  \tl_if_empty:NF \l__amfrf_aba_coords_tl
+  {
+    \use:x
+    {
+      \exp_not:N \addplot
+      [ \exp_not:n { #1 } , forget~plot ]
+      coordinates { \tl_use:N \l__amfrf_aba_coords_tl } ;
+    }
+    \tl_clear:N \l__amfrf_aba_coords_tl
+  }
+  \bool_set_false:N \l__amfrf_aba_seg_bool
+}
+\cs_generate_variant:Nn \__amfrf_abaque_emit_segment:n { o }
+
+% Emit the label of the current contour at its topmost visible point
+% (tracked in \l__amfrf_aba_lblx_fp / _lbly_fp while sampling).
+\cs_new_protected:Nn \__amfrf_abaque_label:
+{
+  \bool_if:NT \l__amfrf_aba_lbl_bool
+  {
+    \use:x
+    {
+      \exp_not:N \node [ \exp_not:o { \amfrfBlackAbaqueLabelStyle } ]
+      at ( \fp_use:N \l__amfrf_aba_lblx_fp , \fp_use:N \l__amfrf_aba_lbly_fp )
+      { \exp_not:o { \l__amfrf_aba_lbl_tl } } ;
+    }
+  }
+}
+
+% Append one Black-plane point to the current segment.
+% #1 = x (phase deg, normalised), #2 = y (gain dB), #3 = style macro
+% used if the accumulated segment has to be flushed.
+\cs_new_protected:Nn \__amfrf_abaque_point:nnn
+{
+  \fp_set:Nn \l__amfrf_aba_x_fp { #1 }
+  \fp_set:Nn \l__amfrf_aba_y_fp { #2 }
+  % Outside the padded window: flush the open segment, drop the point.
+  \fp_compare:nNnTF \l__amfrf_aba_y_fp < { \l__amfrf_aba_ymin_fp - 8 }
+  { \__amfrf_abaque_emit_segment:o { #3 } }
+  {
+    \fp_compare:nNnTF \l__amfrf_aba_y_fp > { \l__amfrf_aba_ymax_fp + 8 }
+    { \__amfrf_abaque_emit_segment:o { #3 } }
+    {
+      % Phase wrap (contour crossing the 0 / -360 line): flush.
+      \bool_if:NT \l__amfrf_aba_seg_bool
+      {
+        \fp_compare:nNnT
+        { abs ( \l__amfrf_aba_x_fp - \l__amfrf_aba_xprev_fp ) } > { 180 }
+        { \__amfrf_abaque_emit_segment:o { #3 } }
+      }
+      \tl_put_right:Nx \l__amfrf_aba_coords_tl
+      { ( \fp_use:N \l__amfrf_aba_x_fp , \fp_use:N \l__amfrf_aba_y_fp ) }
+      \bool_set_true:N \l__amfrf_aba_seg_bool
+      \fp_set_eq:NN \l__amfrf_aba_xprev_fp \l__amfrf_aba_x_fp
+      % Track the topmost visible point as a label anchor.
+      \fp_compare:nNnT \l__amfrf_aba_y_fp > \l__amfrf_aba_ymin_fp
+      {
+        \fp_compare:nNnT \l__amfrf_aba_y_fp < \l__amfrf_aba_ymax_fp
+        {
+          \bool_if:NF \l__amfrf_aba_lbl_bool
+          {
+            \bool_set_true:N \l__amfrf_aba_lbl_bool
+            \fp_set_eq:NN \l__amfrf_aba_lblx_fp \l__amfrf_aba_x_fp
+            \fp_set_eq:NN \l__amfrf_aba_lbly_fp \l__amfrf_aba_y_fp
+          }
+          \fp_compare:nNnT \l__amfrf_aba_y_fp > \l__amfrf_aba_lbly_fp
+          {
+            \fp_set_eq:NN \l__amfrf_aba_lblx_fp \l__amfrf_aba_x_fp
+            \fp_set_eq:NN \l__amfrf_aba_lbly_fp \l__amfrf_aba_y_fp
+          }
+        }
+      }
+    }
+  }
+}
+
+% One iso-gain contour |T| = M.  #1 = M in dB (text).
+\cs_new_protected:Nn \__amfrf_abaque_gain_contour:n
+{
+  \tl_clear:N \l__amfrf_aba_coords_tl
+  \bool_set_false:N \l__amfrf_aba_seg_bool
+  \bool_set_false:N \l__amfrf_aba_lbl_bool
+  \fp_set:Nn \l__amfrf_aba_m_fp { 10 ^ ( #1 / 20 ) }
+  \fp_compare:nNnTF { abs ( \l__amfrf_aba_m_fp - 1 ) } < { 1e-6 }
+  {
+    % Degenerate case M = 1 (0 dB): the locus is the vertical line
+    % Re = -1/2, parametrised geometrically by Im = t for each sign.
+    % y range: 10 log10(0.25 + t^2) -> t = sqrt(10^(y/10) - 0.25).
+    \fp_set:Nn \l__amfrf_aba_r_fp
+    { sqrt ( 10 ^ ( ( \l__amfrf_aba_ymax_fp + 8 ) / 10 ) - 0.25 ) }
+    \fp_set:Nn \l__amfrf_aba_cy_fp
+    { sqrt ( max ( 10 ^ ( ( \l__amfrf_aba_ymin_fp - 8 ) / 10 ) - 0.25 , 0 ) ) }
+    \fp_compare:nNnT \l__amfrf_aba_cy_fp < { 1e-3 }
+    { \fp_set:Nn \l__amfrf_aba_cy_fp { 1e-3 } }
+    % Reuse m_fp as the number of geometric t steps.
+    \fp_set:Nn \l__amfrf_aba_m_fp { \l__amfrf_aba_samples_int / 4 }
+    \int_step_inline:nnn { -1 } { 1 }
+    {
+      \int_compare:nNnF { ##1 } = { 0 }
+      {
+        \int_step_inline:nnn { 0 } { \fp_eval:n { \l__amfrf_aba_m_fp } }
+        {
+          \fp_set:Nn \l__amfrf_aba_ly_fp
+          {
+            ##1 * \l__amfrf_aba_cy_fp
+            * ( \l__amfrf_aba_r_fp / \l__amfrf_aba_cy_fp )
+            ^ ( ####1 / \l__amfrf_aba_m_fp )
+          }
+          \fp_set:Nn \l__amfrf_aba_msq_fp { 0.25 + \l__amfrf_aba_ly_fp ^ 2 }
+          \fp_set:Nn \l__amfrf_aba_arg_fp { atand ( \l__amfrf_aba_ly_fp , -0.5 ) }
+          \fp_compare:nNnT \l__amfrf_aba_arg_fp > { 0 }
+          { \fp_set:Nn \l__amfrf_aba_arg_fp { \l__amfrf_aba_arg_fp - 360 } }
+          \__amfrf_abaque_point:nnn
+          { \l__amfrf_aba_arg_fp }
+          { 10 * ln ( \l__amfrf_aba_msq_fp ) / ln ( 10 ) }
+          { \amfrfBlackAbaqueGainStyle }
+        }
+        \__amfrf_abaque_emit_segment:o { \amfrfBlackAbaqueGainStyle }
+      }
+    }
+  }
+  {
+    % Circle: xc = M^2/(1-M^2), R = M/|1-M^2|.
+    \fp_set:Nn \l__amfrf_aba_xc_fp
+    { \l__amfrf_aba_m_fp ^ 2 / ( 1 - \l__amfrf_aba_m_fp ^ 2 ) }
+    \fp_set:Nn \l__amfrf_aba_r_fp
+    { \l__amfrf_aba_m_fp / abs ( 1 - \l__amfrf_aba_m_fp ^ 2 ) }
+    \int_step_inline:nnn { 0 } { \l__amfrf_aba_samples_int }
+    {
+      \fp_set:Nn \l__amfrf_aba_theta_fp
+      { 360 * ##1 / \l__amfrf_aba_samples_int }
+      \fp_set:Nn \l__amfrf_aba_lx_fp
+      { \l__amfrf_aba_xc_fp + \l__amfrf_aba_r_fp * cosd ( \l__amfrf_aba_theta_fp ) }
+      \fp_set:Nn \l__amfrf_aba_ly_fp
+      { \l__amfrf_aba_r_fp * sind ( \l__amfrf_aba_theta_fp ) }
+      \fp_set:Nn \l__amfrf_aba_msq_fp
+      { \l__amfrf_aba_lx_fp ^ 2 + \l__amfrf_aba_ly_fp ^ 2 }
+      \fp_compare:nNnTF \l__amfrf_aba_msq_fp < { 1e-10 }
+      { \__amfrf_abaque_emit_segment:o { \amfrfBlackAbaqueGainStyle } }
+      {
+        \fp_set:Nn \l__amfrf_aba_arg_fp
+        { atand ( \l__amfrf_aba_ly_fp , \l__amfrf_aba_lx_fp ) }
+        \fp_compare:nNnT \l__amfrf_aba_arg_fp > { 0 }
+        { \fp_set:Nn \l__amfrf_aba_arg_fp { \l__amfrf_aba_arg_fp - 360 } }
+        \__amfrf_abaque_point:nnn
+        { \l__amfrf_aba_arg_fp }
+        { 10 * ln ( \l__amfrf_aba_msq_fp ) / ln ( 10 ) }
+        { \amfrfBlackAbaqueGainStyle }
+      }
+    }
+    \__amfrf_abaque_emit_segment:o { \amfrfBlackAbaqueGainStyle }
+  }
+  % Contour label (only when "abaque labels" is on).
+  \str_if_eq:VnT \amfrfBlackAbaqueLabels { true }
+  {
+    \tl_set:Nx \l__amfrf_aba_lbl_tl
+    { $ #1 \exp_not:n { \ \mathrm{dB} } $ }
+    \__amfrf_abaque_label:
+  }
+}
+
+% One iso-phase contour arg T = psi.  #1 = psi in degrees.
+% psi is normalised to (-360,0]; values in (-180,0) draw the arc
+% Im(L) < 0, values in (-360,-180) its conjugate Im(L) > 0.
+\cs_new_protected:Nn \__amfrf_abaque_phase_contour:n
+{
+  \tl_clear:N \l__amfrf_aba_coords_tl
+  \bool_set_false:N \l__amfrf_aba_seg_bool
+  \bool_set_false:N \l__amfrf_aba_lbl_bool
+  \fp_set:Nn \l__amfrf_aba_psi_fp { #1 - 360 * ceil ( #1 / 360 ) }
+  % Circle through 0 and -1: centre (-0.5, 1/(2 tan psi)),
+  % radius sqrt(0.25 + cy^2).  psi = +-90 deg -> cy = 0, R = 0.5.
+  \fp_compare:nNnTF { abs ( cosd ( \l__amfrf_aba_psi_fp ) ) } < { 1e-9 }
+  {
+    \fp_set:Nn \l__amfrf_aba_cy_fp { 0 }
+    \fp_set:Nn \l__amfrf_aba_r_fp { 0.5 }
+  }
+  {
+    \fp_set:Nn \l__amfrf_aba_cy_fp
+    { 1 / ( 2 * tand ( \l__amfrf_aba_psi_fp ) ) }
+    \fp_set:Nn \l__amfrf_aba_r_fp
+    { sqrt ( 0.25 + \l__amfrf_aba_cy_fp ^ 2 ) }
+  }
+  \int_step_inline:nnn { 0 } { \l__amfrf_aba_samples_int }
+  {
+    \fp_set:Nn \l__amfrf_aba_theta_fp
+    { 360 * ##1 / \l__amfrf_aba_samples_int }
+    \fp_set:Nn \l__amfrf_aba_lx_fp
+    { -0.5 + \l__amfrf_aba_r_fp * cosd ( \l__amfrf_aba_theta_fp ) }
+    \fp_set:Nn \l__amfrf_aba_ly_fp
+    { \l__amfrf_aba_cy_fp + \l__amfrf_aba_r_fp * sind ( \l__amfrf_aba_theta_fp ) }
+    \fp_set:Nn \l__amfrf_aba_msq_fp
+    { \l__amfrf_aba_lx_fp ^ 2 + \l__amfrf_aba_ly_fp ^ 2 }
+    \fp_compare:nNnTF \l__amfrf_aba_msq_fp < { 1e-10 }
+    { \__amfrf_abaque_emit_segment:o { \amfrfBlackAbaquePhaseStyle } }
+    {
+      % Keep only the arc where arg T == psi: with D = |1+L|^2,
+      % Im(T) = Ly/D so arg T = atand(Ly, Lx + Lx^2 + Ly^2).
+      \fp_set:Nn \l__amfrf_aba_arg_fp
+      { atand ( \l__amfrf_aba_ly_fp , \l__amfrf_aba_lx_fp + \l__amfrf_aba_msq_fp ) }
+      \fp_compare:nNnT \l__amfrf_aba_arg_fp > { 0 }
+      { \fp_set:Nn \l__amfrf_aba_arg_fp { \l__amfrf_aba_arg_fp - 360 } }
+      \fp_compare:nNnTF
+      { abs ( \l__amfrf_aba_arg_fp - \l__amfrf_aba_psi_fp ) } > { 3 }
+      { \__amfrf_abaque_emit_segment:o { \amfrfBlackAbaquePhaseStyle } }
+      {
+        \fp_set:Nn \l__amfrf_aba_arg_fp
+        { atand ( \l__amfrf_aba_ly_fp , \l__amfrf_aba_lx_fp ) }
+        \fp_compare:nNnT \l__amfrf_aba_arg_fp > { 0 }
+        { \fp_set:Nn \l__amfrf_aba_arg_fp { \l__amfrf_aba_arg_fp - 360 } }
+        \__amfrf_abaque_point:nnn
+        { \l__amfrf_aba_arg_fp }
+        { 10 * ln ( \l__amfrf_aba_msq_fp ) / ln ( 10 ) }
+        { \amfrfBlackAbaquePhaseStyle }
+      }
+    }
+  }
+  \__amfrf_abaque_emit_segment:o { \amfrfBlackAbaquePhaseStyle }
+  \str_if_eq:VnT \amfrfBlackAbaqueLabels { true }
+  {
+    \tl_set:Nx \l__amfrf_aba_lbl_tl
+    { $ #1 \exp_not:n { ^\circ } $ }
+    \__amfrf_abaque_label:
+  }
+}
+
+% Driver: draw every requested contour inside the current axis.
+\cs_new_protected:Nn \__amfrf_black_abaque:
+{
+  \int_set:Nn \l__amfrf_aba_samples_int { \amfrfBlackAbaqueSamples }
+  \int_compare:nNnT \l__amfrf_aba_samples_int < { 16 }
+  { \int_set:Nn \l__amfrf_aba_samples_int { 16 } }
+  \clist_set:NV \l_tmpa_clist \amfrfBlackAbaqueGains
+  \clist_map_inline:Nn \l_tmpa_clist
+  { \__amfrf_abaque_gain_contour:n { ##1 } }
+  \clist_set:NV \l_tmpa_clist \amfrfBlackAbaquePhases
+  \clist_map_inline:Nn \l_tmpa_clist
+  { \__amfrf_abaque_phase_contour:n { ##1 } }
+}
+
+% ============================================================
+% Nyquist dB grid (v1.3) — M-circles of the closed loop T = L/(1+L)
+% ============================================================
+% |T| = M (in dB) <=> L on the circle of centre (M^2/(1-M^2), 0) and
+% radius M/|1-M^2|.  M = 1 (0 dB) degenerates to the vertical line
+% Re = -1/2.  Labels sit at the circle's rightmost real-axis crossing
+% (and at the top of the 0 dB line), like classic Hall/M charts.
+\cs_new_protected:Nn \__amfrf_nyquist_dbgrid:
+{
+  \clist_set:NV \l_tmpa_clist \amfrfNyquistDbgridValues
+  \clist_map_inline:Nn \l_tmpa_clist
+  {
+    \fp_set:Nn \l__amfrf_aba_m_fp { 10 ^ ( ##1 / 20 ) }
+    \fp_compare:nNnTF { abs ( \l__amfrf_aba_m_fp - 1 ) } < { 1e-6 }
+    {
+      % 0 dB: vertical line Re = -1/2 across the whole window.
+      \use:x
+      {
+        \exp_not:N \addplot
+        [ \exp_not:o { \amfrfNyquistDbgridStyle } , forget~plot ]
+        coordinates
+        { ( -0.5 , \amfrfNyquistYmin ) ( -0.5 , \amfrfNyquistYmax ) } ;
+      }
+      \str_if_eq:VnT \amfrfNyquistDbgridLabels { true }
+      {
+        \fp_set:Nn \l__amfrf_aba_ly_fp { 0.9 * \amfrfNyquistYmax }
+        \use:x
+        {
+          \exp_not:N \node [ \exp_not:o { \amfrfNyquistDbgridLabelStyle } ,
+            anchor=south~east ]
+          at ( -0.5 , \fp_use:N \l__amfrf_aba_ly_fp )
+          { $ ##1 \exp_not:n { \ \mathrm{dB} } $ } ;
+        }
+      }
+    }
+    {
+      % M-circle: xc = M^2/(1-M^2), R = M/|1-M^2|.
+      \fp_set:Nn \l__amfrf_aba_xc_fp
+      { \l__amfrf_aba_m_fp ^ 2 / ( 1 - \l__amfrf_aba_m_fp ^ 2 ) }
+      \fp_set:Nn \l__amfrf_aba_r_fp
+      { \l__amfrf_aba_m_fp / abs ( 1 - \l__amfrf_aba_m_fp ^ 2 ) }
+      \use:x
+      {
+        \exp_not:N \addplot
+        [ \exp_not:o { \amfrfNyquistDbgridStyle } ,
+          samples~at={0,3,...,360} , forget~plot ]
+        ( { \fp_use:N \l__amfrf_aba_xc_fp
+            + \fp_use:N \l__amfrf_aba_r_fp * cos ( x ) } ,
+          { \fp_use:N \l__amfrf_aba_r_fp * sin ( x ) } ) ;
+      }
+      \str_if_eq:VnT \amfrfNyquistDbgridLabels { true }
+      {
+        % Label at the rightmost real-axis intersection.
+        \fp_set:Nn \l__amfrf_aba_lx_fp
+        { \l__amfrf_aba_xc_fp + \l__amfrf_aba_r_fp }
+        \use:x
+        {
+          \exp_not:N \node [ \exp_not:o { \amfrfNyquistDbgridLabelStyle } ,
+            anchor=south ]
+          at ( \fp_use:N \l__amfrf_aba_lx_fp , 0 )
+          { $ ##1 \exp_not:n { \ \mathrm{dB} } $ } ;
+        }
+      }
+    }
+  }
+}
+
+% ============================================================
+% amBlack / amNyquist environment internals (v1.3)
+% ============================================================
+
+% Push one user-option accumulator onto \l__amfrf_axis_unknown_keys_tl
+% as a uniquely-named PGFPlots style (no-op when #1 is empty).
+% #1 = accumulator macro (\amfrfBlackUnknown, ...).
+\cs_new_protected:Nn \__amfrf_push_axis_opts:n
+{
+  \amfrfIfEmpty #1 {}
+  {
+    \int_gincr:N \g__amfrf_axis_style_int
+    \tl_set:Nx \l_tmpa_tl
+    { amfrfAxisStyle \int_use:N \g__amfrf_axis_style_int }
+    \exp_args:NV \amfrfDefinePgfplotsStyle \l_tmpa_tl { #1 }
+    \tl_if_empty:NF \l__amfrf_axis_unknown_keys_tl
+    { \tl_put_right:Nn \l__amfrf_axis_unknown_keys_tl { , } }
+    \tl_put_right:NV \l__amfrf_axis_unknown_keys_tl \l_tmpa_tl
+  }
+}
+
+% Internal begin for the amBlack environment (Black-Nichols chart).
+% The environment opens its own tikzpicture + axis; xmin/xmax/ymin/ymax
+% are DISPLAY limits (phase deg / gain dB) while omega min/max set the
+% frequency sweep.
+\cs_new_protected:Nn \__amfrf_begin_amBlack:n
+{
+  \def\amfrfBlackUnknown{}
+  \ExplSyntaxOff
+  \scantokens { \pgfkeys { /amfrf/black/.cd, #1 } }
+  \ExplSyntaxOn
+  \tl_gset:Nn \g__amfrf_current_axis_tl { black }
+  \fp_set:Nn \l__amfrf_freq_min_fp { \amfrfBlackOmegamin }
+  \fp_set:Nn \l__amfrf_freq_max_fp { \amfrfBlackOmegamax }
+  \fp_compare:nNnF \l__amfrf_freq_min_fp < \l__amfrf_freq_max_fp
+  {
+    \msg_warning:nnxx { amFRF } { invalid-omega-range }
+    { \fp_use:N \l__amfrf_freq_min_fp }
+    { \fp_use:N \l__amfrf_freq_max_fp }
+  }
+  \int_set:Nn \l__amfrf_axis_samples_int { \amfrfBlackSamples }
+  % Visible window, used by the abaque for segment clipping.
+  \fp_set:Nn \l__amfrf_aba_ymin_fp { \amfrfBlackYmin }
+  \fp_set:Nn \l__amfrf_aba_ymax_fp { \amfrfBlackYmax }
+  % Setup-level unknowns first, then env-level (PGFPlots last-wins).
+  \tl_clear:N \l__amfrf_axis_unknown_keys_tl
+  \__amfrf_push_axis_opts:n { \amfrfBlackSetupUnknown }
+  \__amfrf_push_axis_opts:n { \amfrfBlackUnknown }
+  \tl_set:Nx \l__amfrf_axis_allopts_tl
+  {
+    \exp_not:n {
+      grid=both,
+      major~grid~style={gray!50},
+      minor~grid~style={gray!15},
+      scale~only~axis,
+      xtick~distance=30,
+      ytick~distance=10,
+      xlabel={\amfrfBlackXlabel},
+      ylabel={\amfrfBlackYlabel},
+    }
+    xmin=\amfrfBlackXmin, xmax=\amfrfBlackXmax,
+    ymin=\amfrfBlackYmin, ymax=\amfrfBlackYmax,
+    width=\amfrfBlackWidth, height=\amfrfBlackHeight
+    \tl_if_empty:NF \l__amfrf_axis_unknown_keys_tl
+    { , \tl_use:N \l__amfrf_axis_unknown_keys_tl }
+  }
+  \ExplSyntaxOff
+  \begin{tikzpicture}
+  \exp_args:NV \amfrfOpenAxis \l__amfrf_axis_allopts_tl
+  \str_if_eq:VnT \amfrfBlackAbaque { true }
+  { \__amfrf_black_abaque: }
+}
+
+\cs_new_protected:Nn \__amfrf_end_amBlack:
+{
+  \end{axis}
+  \end{tikzpicture}
+  \tl_gclear:N \g__amfrf_current_axis_tl
+}
+
+% Internal begin for the amNyquist environment (Nyquist plot).
+% axis equal image keeps the Re/Im units identical so circles (unit
+% circle, dB grid) are true circles.
+\cs_new_protected:Nn \__amfrf_begin_amNyquist:n
+{
+  \def\amfrfNyquistUnknown{}
+  \ExplSyntaxOff
+  \scantokens { \pgfkeys { /amfrf/nyquist/.cd, #1 } }
+  \ExplSyntaxOn
+  \tl_gset:Nn \g__amfrf_current_axis_tl { nyquist }
+  \fp_set:Nn \l__amfrf_freq_min_fp { \amfrfNyquistOmegamin }
+  \fp_set:Nn \l__amfrf_freq_max_fp { \amfrfNyquistOmegamax }
+  \fp_compare:nNnF \l__amfrf_freq_min_fp < \l__amfrf_freq_max_fp
+  {
+    \msg_warning:nnxx { amFRF } { invalid-omega-range }
+    { \fp_use:N \l__amfrf_freq_min_fp }
+    { \fp_use:N \l__amfrf_freq_max_fp }
+  }
+  \int_set:Nn \l__amfrf_axis_samples_int { \amfrfNyquistSamples }
+  \tl_clear:N \l__amfrf_axis_unknown_keys_tl
+  \__amfrf_push_axis_opts:n { \amfrfNyquistSetupUnknown }
+  \__amfrf_push_axis_opts:n { \amfrfNyquistUnknown }
+  \tl_set:Nx \l__amfrf_axis_allopts_tl
+  {
+    \exp_not:n {
+      grid=both,
+      major~grid~style={gray!50},
+      minor~grid~style={gray!15},
+      scale~only~axis,
+      axis~equal~image,
+      xlabel={\amfrfNyquistXlabel},
+      ylabel={\amfrfNyquistYlabel},
+    }
+    xmin=\amfrfNyquistXmin, xmax=\amfrfNyquistXmax,
+    ymin=\amfrfNyquistYmin, ymax=\amfrfNyquistYmax,
+    width=\amfrfNyquistWidth, height=\amfrfNyquistHeight
+    \tl_if_empty:NF \l__amfrf_axis_unknown_keys_tl
+    { , \tl_use:N \l__amfrf_axis_unknown_keys_tl }
+  }
+  \ExplSyntaxOff
+  \begin{tikzpicture}
+  \exp_args:NV \amfrfOpenAxis \l__amfrf_axis_allopts_tl
+  % Decorations first: they must paint underneath the system curves.
+  \str_if_eq:VnT \amfrfNyquistDbgrid { true }
+  { \__amfrf_nyquist_dbgrid: }
+  \str_if_eq:VnT \amfrfNyquistUnitcircle { true }
+  {
+    \use:x
+    {
+      \exp_not:N \addplot
+      [ \exp_not:o { \amfrfNyquistUnitcircleStyle } ,
+        samples~at={0,3,...,360} , forget~plot ]
+      ( { cos ( x ) } , { sin ( x ) } ) ;
+    }
+  }
+  \str_if_eq:VnT \amfrfNyquistCritical { true }
+  {
+    \use:x
+    {
+      \exp_not:N \addplot
+      [ \exp_not:o { \amfrfNyquistCriticalStyle } , forget~plot ]
+      coordinates { ( -1 , 0 ) } ;
+    }
+    \str_if_eq:VnT \amfrfNyquistCriticalLabel { true }
+    {
+      \use:x
+      {
+        \exp_not:N \node [ \exp_not:o { \amfrfNyquistCriticalLabelStyle } ]
+        at ( -1 , 0 )
+        { \exp_not:o { \amfrfNyquistCriticalLabelText } } ;
+      }
+    }
+  }
+}
+
+\cs_new_protected:Nn \__amfrf_end_amNyquist:
+{
+  \end{axis}
+  \end{tikzpicture}
+  \tl_gclear:N \g__amfrf_current_axis_tl
+}
+
+% ============================================================
 % Public document-level commands and environments
 % ============================================================
 % The internal expl3 functions have names with _ and : which are
@@ -2277,6 +3386,62 @@ height=\amfrfBodeHeightaxis }
 \cs_new_protected:Npn \amfrfEndAmPhaseAxis      { \__amfrf_end_axis: }
 \cs_new_protected:Npn \amfrfBeginAmBode #1 { \__amfrf_begin_amBode:n { #1 } }
 \cs_new_protected:Npn \amfrfEndAmBode      { \__amfrf_end_amBode: }
+\cs_new_protected:Npn \amfrfBeginAmBlack #1 { \__amfrf_begin_amBlack:n { #1 } }
+\cs_new_protected:Npn \amfrfEndAmBlack      { \__amfrf_end_amBlack: }
+\cs_new_protected:Npn \amfrfBeginAmNyquist #1 { \__amfrf_begin_amNyquist:n { #1 } }
+\cs_new_protected:Npn \amfrfEndAmNyquist      { \__amfrf_end_amNyquist: }
+
+% \amfrfBlackSetup / \amfrfNyquistSetup route their argument through the
+% corresponding pgfkeys family.  Unlike \amfrfBodeSetup, unknown axis
+% keys are NOT lost: they are moved into the persistent *SetupUnknown
+% accumulator and re-applied (before env-level keys) to every
+% subsequent environment until the same key is set again.
+\cs_new_protected:Npn \amfrfBlackSetup #1
+{
+  \def\amfrfBlackUnknown{}
+  \ExplSyntaxOff
+  \scantokens { \pgfkeys { /amfrf/black/.cd, #1 } }
+  \ExplSyntaxOn
+  \amfrfIfEmpty\amfrfBlackUnknown {}
+  {
+    \amfrfIfEmpty\amfrfBlackSetupUnknown
+    {
+      \edef\amfrfBlackSetupUnknown
+      { \unexpanded\expandafter{\amfrfBlackUnknown} }
+    }
+    {
+      \edef\amfrfBlackSetupUnknown
+      {
+        \unexpanded\expandafter{\amfrfBlackSetupUnknown},%
+        \unexpanded\expandafter{\amfrfBlackUnknown}
+      }
+    }
+  }
+  \def\amfrfBlackUnknown{}
+}
+\cs_new_protected:Npn \amfrfNyquistSetup #1
+{
+  \def\amfrfNyquistUnknown{}
+  \ExplSyntaxOff
+  \scantokens { \pgfkeys { /amfrf/nyquist/.cd, #1 } }
+  \ExplSyntaxOn
+  \amfrfIfEmpty\amfrfNyquistUnknown {}
+  {
+    \amfrfIfEmpty\amfrfNyquistSetupUnknown
+    {
+      \edef\amfrfNyquistSetupUnknown
+      { \unexpanded\expandafter{\amfrfNyquistUnknown} }
+    }
+    {
+      \edef\amfrfNyquistSetupUnknown
+      {
+        \unexpanded\expandafter{\amfrfNyquistSetupUnknown},%
+        \unexpanded\expandafter{\amfrfNyquistUnknown}
+      }
+    }
+  }
+  \def\amfrfNyquistUnknown{}
+}
 
 \ExplSyntaxOff
 
@@ -2304,6 +3469,30 @@ height=\amfrfBodeHeightaxis }
 \NewDocumentEnvironment { amBode } { O{} }
 { \amfrfBeginAmBode { #1 } }
 { \amfrfEndAmBode }
+
+% \amBlackSetup{options} — pre-configure defaults for amBlack figures.
+% Known keys (xmin, omega min, abaque, ...) persist until overridden;
+% unknown PGFPlots axis keys persist too (re-applied before any
+% env-level keys, which therefore take precedence).
+\NewDocumentCommand \amBlackSetup { m }
+{ \amfrfBlackSetup { #1 } }
+
+% \amNyquistSetup{options} — same for amNyquist figures.
+\NewDocumentCommand \amNyquistSetup { m }
+{ \amfrfNyquistSetup { #1 } }
+
+% amBlack — abaque de Black : courbe gain (dB) vs phase (deg) d'un
+% systeme, paramétrée par omega.  Optional "abaque=true" draws the
+% Nichols closed-loop grid behind the curves.
+\NewDocumentEnvironment { amBlack } { O{} }
+{ \amfrfBeginAmBlack { #1 } }
+{ \amfrfEndAmBlack }
+
+% amNyquist — lieu de Nyquist Im(L) vs Re(L), with optional unit
+% circle, critical point, dB grid and mirror (omega<0) branch.
+\NewDocumentEnvironment { amNyquist } { O{} }
+{ \amfrfBeginAmNyquist { #1 } }
+{ \amfrfEndAmNyquist }
 
 \ExplSyntaxOff
 

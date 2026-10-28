@@ -9,7 +9,7 @@ de blocs fonctionnels, avec calcul interne via expl3/fp et rendu PGFPlots.
 
 | Fichier | Rôle |
 |---|---|
-| `amFRF.sty` | Package principal — version courante v1.2 |
+| `amFRF.sty` | Package principal — version courante v1.3 |
 | `amFRF-doc.tex` / `.pdf` | Documentation complète (clés, blocs, galerie d'exemples) |
 | `amFRF_v0_4.sty` | Archive v0.4 |
 | `amFRF_v0_2.sty` | Archive v0.2 |
@@ -27,7 +27,7 @@ dossiers avant de recompiler quoi que ce soit là-dedans.
 
 ---
 
-## API publique (v1.2)
+## API publique (v1.2 — Bode) ; nouveautés v1.3 plus bas
 
 ### Environnement principal
 
@@ -297,3 +297,91 @@ Au niveau bode, elle remplit `\g__amfrf_bode_sym_tl` avec
 `\l__amfrf_axis_sym_tl` lors de l'assemblage des options de chaque axe,
 **indépendamment** du mécanisme `.unknown` (pour éviter l'écrasement
 par `\amfrfIfEmpty\amfrfAxisUnknown`).
+
+## Nouveautés v1.3 — Black (-Nichols) et Nyquist
+
+Deux nouveaux environnements de tracé, réutilisant la même machine
+d'évaluation exacte que le Bode (`\amSystem`, `\amPlotSystem` inchangés).
+Le balayage en fréquence se règle par les clés **`omega min`** /
+**`omega max`** (échelle logarithmique, `samples` points) ;
+`xmin`/`xmax`/`ymin`/`ymax` restent les **limites d'affichage**.
+
+### `amBlack` — abaque de Black(-Nichols)
+
+Courbe du gain en dB en fonction de la phase en degrés, paramétrée par
+ω. L'option `abaque=true` dessine la grille de Nichols en arrière-plan
+(contours iso-gain et iso-phase de la boucle fermée T = L/(1+L),
+calculés analytiquement — pas de gnuplot ni de tables stockées).
+
+```latex
+\amSystem[name=sys]{\amIntegrator[K=1]\amLeadLag[T1=12,T2=1.2]}
+\begin{amBlack}[xmin=-360, xmax=0, ymin=-30, ymax=20,
+               omega min=0.01, omega max=100, abaque=true]
+    \amPlotSystem[name=sys, ultra thick]
+\end{amBlack}
+```
+
+**Clés `amBlack`** : `width`, `height`, `xmin`/`xmax` (phase °),
+`ymin`/`ymax` (gain dB), `xtick distance`, `ytick distance`,
+`omega min`/`omega max`, `samples`, `xlabel`/`ylabel`, et :
+
+| Clé | Défaut | Rôle |
+|-----|--------|------|
+| `abaque` | `false` | grille de Nichols |
+| `abaque gains` | `-20,-12,-6,-3,0,2,3,4,5,6,8,10` | contours iso-gain (dB) |
+| `abaque phases` | `-350,...,-10` | contours iso-phase (°) |
+| `abaque samples` | `240` | points par contour |
+| `abaque gain style` | `gray!60,very thin,densely dashed` | style contours gain |
+| `abaque phase style` | `gray!60,very thin` | style contours phase |
+| `abaque labels` | `true` | étiquettes des contours |
+| `abaque label style` | petit, fond blanc | style des étiquettes |
+
+### `amNyquist` — lieu de Nyquist
+
+Im(L) en fonction de Re(L), `axis equal image` pour des cercles vrais.
+
+```latex
+\begin{amNyquist}[xmin=-2, xmax=1, ymin=-2, ymax=1,
+                 unit circle=true, grid db=true, mirror=true]
+    \amPlotSystem[name=sys, ultra thick, arrows,
+                  omega marks={0.5,1,2}]
+\end{amNyquist}
+```
+
+**Clés `amNyquist`** : mêmes dimensions/limites que `amBlack`, plus :
+
+| Clé | Défaut | Rôle |
+|-----|--------|------|
+| `unit circle` | `false` | cercle unité (style `unit circle style`) |
+| `critical point` | `true` | croix rouge sur (-1,0) (`critical point style`) |
+| `critical point label` | `true` | étiquette `(-1,j0)` |
+| `grid db` | `false` | cercles M de T = L/(1+L) en dB |
+| `grid db values` | `-20,...,20` | valeurs dB des cercles M |
+| `grid db style` | `gray!50,very thin,densely dashed` | style cercles M |
+| `grid db labels` | `true` | étiquettes sur l'axe réel |
+| `mirror` | `false` | branche conjuguée ω<0 (`mirror style`) |
+
+### Nouvelles clés `\amPlotSystem`
+
+| Clé | Défaut | Rôle |
+|-----|--------|------|
+| `arrows` | `false` | flèches de parcours (ω croissants), sur tous les types d'axes ; sur la branche miroir aussi si `mirror=true` |
+| `arrow pos` | `0.25,0.55,0.85` | positions fractionnaires sur la courbe |
+| `arrow tip` | `latex` | type de pointe |
+| `omega marks` | (vide) | liste d'ω : point rouge + étiquette de la valeur sur la courbe, exact (phase déroulée pour Black) |
+| `omega mark style` | `red,mark=*,mark size=2pt` | style des marques |
+| `omega label style` | `above right,\scriptsize` | style des étiquettes |
+| `omega mark labels` | `true` | affiche les valeurs d'ω |
+
+```latex
+\amPlotSystem[name=sys, arrows, arrow pos={0.3,0.7},
+              omega marks={0.5,1,2}]
+```
+
+### Configurations globales
+
+```latex
+\amBlackSetup{options}    % même pattern que \amBodeSetup
+\amNyquistSetup{options}  % clés connues persistantes + clés axes
+                          % inconnues conservées comme défauts
+```
