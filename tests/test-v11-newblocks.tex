@@ -1,0 +1,69 @@
+﻿\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+% ---- Test \amSecondOrder ----
+\amSystem[name=S2pole]{ \amSecondOrder[K=1, omega=10, xi=0.3] }
+\amSystem[name=S2zero]{ \amSecondOrder[K=1, omega=10, xi=0.3, type=zero] }
+
+% ---- Test \amIntegrator ----
+\amSystem[name=Ipos]{ \amIntegrator[K=2, n=1] }
+\amSystem[name=Ineg]{ \amIntegrator[K=1, n=-1] }
+\amSystem[name=I2]  { \amIntegrator[K=1, n=2] }
+
+% ---- Test \amDelay ----
+\amSystem[name=Del]{ \amDelay[T=0.1] }
+
+% ---- Test \amPI ----
+\amSystem[name=MyPI]{ \amPI[K=5, Ti=2] }
+
+% ---- Test \amPIDseries ----
+\amSystem[name=PIDser]{ \amPIDseries[K=2, Ti=1, Td=0.1] }
+
+% ---- Test \amPIDparallel ----
+\amSystem[name=PIDpar]{ \amPIDparallel[Kp=3, Ki=1, Kd=0.5] }
+
+% ---- Test \amLeadLag ----
+\amSystem[name=Lead]{ \amLeadLag[K=1, T1=0.1, T2=0.01] }
+\amSystem[name=Lag] { \amLeadLag[K=1, T1=0.01, T2=0.1] }
+
+% ---- Test \amTF  H=1/(p^2+2p+1) = 1/(p+1)^2 ----
+\amSystem[name=TF1]{ \amTF[num={1}, den={1,2,1}] }
+% H = (p+2)/(p^2+3p+2)
+\amSystem[name=TF2]{ \amTF[num={1,2}, den={1,3,2}] }
+
+\begin{amBode}[xmin=0.1, xmax=100, samples=50]
+  \begin{amGainAxis}[ymin=-60, ymax=40]
+    \amPlotSystem[name=S2pole, blue, thick, legend entry={2nd order pole}]
+    \amPlotSystem[name=Ipos, red, legend entry={integrator}]
+    \amPlotSystem[name=MyPI, green!60!black, legend entry={PI}]
+    \amPlotSystem[name=Lead, orange, legend entry={lead}]
+    \amPlotSystem[name=TF1, violet, legend entry={$1/(p+1)^2$}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-270, ymax=90, ytick distance=90]
+    \amPlotSystem[name=S2pole, blue, thick]
+    \amPlotSystem[name=Ipos, red]
+    \amPlotSystem[name=MyPI, green!60!black]
+    \amPlotSystem[name=Lead, orange]
+    \amPlotSystem[name=TF1, violet]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\begin{amBode}[xmin=0.01, xmax=1000, samples=80]
+  \begin{amGainAxis}[ymin=-60, ymax=60]
+    \amPlotSystem[name=PIDser, blue, thick, legend entry={PID série}]
+    \amPlotSystem[name=PIDpar, red, legend entry={PID parallèle}]
+    \amPlotSystem[name=Del, orange, thick, legend entry={délai T=0.1s}]
+    \amPlotSystem[name=TF2, violet, legend entry={$(p+2)/\ldots$}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-270, ymax=90, ytick distance=90]
+    \amPlotSystem[name=PIDser, blue, thick]
+    \amPlotSystem[name=PIDpar, red]
+    \amPlotSystem[name=Del, orange, thick]
+    \amPlotSystem[name=TF2, violet]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\end{document}
+

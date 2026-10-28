@@ -1,0 +1,99 @@
+﻿\documentclass{article}
+\usepackage{amFRF}
+\usepackage{amsmath}
+\usepackage{siunitx}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\colorlet{amColorGreen}{green!50!black}
+
+\begin{document}
+
+\subsection*{Axes symboliques \texttt{symbolic} --- premier ordre p\'edagogique}
+
+Premier ordre $H(p) = K/(1+\tau p)$ avec $K=10$, $\tau=1$~s ($1/\tau=1$~rad/s).
+
+% Parametres du systeme --- modifiables ici
+\def\K{10}
+\def\to{1}
+
+\begin{amBode}[xmin=0.01, xmax=100, samples=200, symbolic,
+    axis sep=1cm, width=\linewidth]
+
+  \amSystem[name=Hsym]{
+    \amGain[K=\K]
+    \amFirstOrder[type=pole, tau=\to]
+  }
+
+  \begin{amGainAxis}[
+      ymin=-20, ymax=30,
+      ylabel={$A$ (\si{\decibel})},
+      clip=false
+    ]
+    \amPlotSystem[name=Hsym, red, thick, mode=both,
+      asymptotic style={blue, thick}]
+
+    \node[blue, fill=white, fill opacity=0.5, text opacity=1,
+          anchor=south west, font=\small]
+      at (axis cs:0.01, {20*logten(\K)}) {$20\log K$};
+
+    % Flèche brisée noire "Diagramme asymptotique"
+    \coordinate (P1) at (axis cs:2, {20*logten(\K)});
+    \draw[<-,>=latex]
+      (P1)
+      -- ([xshift=0.8cm, yshift=1.0cm] P1)
+      -- ([xshift=2.2cm, yshift=1.0cm] P1)
+      node[right, blue, fill=white, opacity=0.5, text opacity=1, font=\small]
+        {Diagramme asymptotique};
+
+    % Flèche brisée noire "Pente de -20 dB/décade"
+    \coordinate (P2) at (axis cs:10, {20*logten(\K)-20});
+    \draw[<-,>=latex]
+      (P2)
+      -- ([xshift=0.6cm, yshift=1.0cm] P2)
+      -- ([xshift=1.2cm, yshift=1.0cm] P2)
+      node[right, blue, fill=white, opacity=0.5, text opacity=1,
+           font=\small, text width=3cm]
+        {Pente de \\ $-20$~\si{\decibel}/d\'ecade};
+
+    \draw[dashed, very thick, amColorGreen]
+      (axis cs:{1/\to}, 30) -- (axis cs:{1/\to}, -20)
+      node[below, amColorGreen, fill=white, opacity=0.5, text opacity=1]
+        {$\dfrac{1}{\tau}$};
+
+    % -3 dB : segment plein entre les deux niveaux + flèches entrantes + label
+    \draw[amColorGreen, very thick]
+      (axis cs:{1/\to}, {20*logten(\K)})
+      -- (axis cs:{1/\to}, {20*logten(\K)-3});
+    % flèche du haut : pointe vers 20logK, part vers le haut
+    \draw[amColorGreen, very thick, <-, >=latex]
+      (axis cs:{1/\to}, {20*logten(\K)}) -- ++(0, 1.2cm)
+      node[left, amColorGreen, fill=white, opacity=0.5, text opacity=1,
+           font=\small] {\SI{-3}{\decibel}};
+    % flèche du bas : pointe vers 20logK-3, part vers le bas
+    \draw[amColorGreen, very thick, <-, >=latex]
+      (axis cs:{1/\to}, {20*logten(\K)-3}) -- ++(0, -1.2cm);
+
+  \end{amGainAxis}
+
+  \begin{amPhaseAxis}[
+      ymin=-90, ymax=0,
+      ylabel={$\varphi$ (\si{\degree})},
+      ytick={0,-45,-90},
+      yticklabels={$0$, $-45$, $-90$},
+      clip=false
+    ]
+    \amPlotSystem[name=Hsym, red, thick, mode=both,
+      asymptotic style={blue, thick}]
+
+    \draw[dashed, very thick, amColorGreen]
+      (axis cs:{1/\to}, 0) -- (axis cs:{1/\to}, -90)
+      node[below, amColorGreen, fill=white, fill opacity=0.5, text opacity=1]
+        {$\dfrac{1}{\tau}$};
+
+    \draw[dashed, very thick, amColorGreen]
+      (axis cs:0.01, -45) -- (axis cs:{1/\to}, -45);
+
+  \end{amPhaseAxis}
+\end{amBode}
+
+\end{document}

@@ -1,0 +1,36 @@
+% ============================================================
+% test-firstorder-zero.tex
+% Objectif : vérifier le premier ordre zéro H(s)=K*(1+tau*s)
+%   K=1, tau=1
+% Valeurs théoriques :
+%   omega=0.01 : gain ≈ 0 dB, phase ≈ +0.57°
+%   omega=1    : gain ≈ +3.01 dB, phase = +45°
+%   omega=100  : gain ≈ +40 dB (pente +20 dB/déc), phase ≈ +89.4°
+% Résultat attendu : pente +20 dB/décade au-delà de omega=1/tau,
+%                    phase variant de 0° à +90°.
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test 4 — Premier ordre zéro}
+
+\amSystem[name=Z1]{ \amFirstOrder[K=1, tau=1, type=zero] }
+\amSystem[name=Z01]{ \amFirstOrder[K=1, tau=0.1, type=zero] }
+\amSystem[name=Z10]{ \amFirstOrder[K=1, tau=10, type=zero] }
+
+\begin{amBode}[xmin=0.01, xmax=1000, samples=300]
+  \begin{amGainAxis}[ymin=-5, ymax=60]
+    \amPlotSystem[name=Z1,  blue,  legend entry={zéro $\tau=1$}]
+    \amPlotSystem[name=Z01, red,   legend entry={zéro $\tau=0.1$}]
+    \amPlotSystem[name=Z10, green!60!black, legend entry={zéro $\tau=10$}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-5, ymax=100]
+    \amPlotSystem[name=Z1,  blue]
+    \amPlotSystem[name=Z01, red]
+    \amPlotSystem[name=Z10, green!60!black]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\end{document}

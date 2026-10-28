@@ -1,0 +1,44 @@
+% ============================================================
+% test-bode-gain.tex
+% Objectif : tester l'environnement amBode avec amGainAxis seul.
+% Vérifier :
+%   - compilation sans erreur
+%   - axe logarithmique en x
+%   - ylabel "Gain (dB)" présent
+%   - xlabel présent en bas (car pas de amPhaseAxis)
+%   - dimensionnement correct (width, left padding)
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test 6 — Bode gain seul}
+
+\amSystem[name=H]{
+  \amGain[K=10]
+  \amFirstOrder[tau=1]
+}
+
+\subsection*{6a. Options par défaut}
+\begin{amBode}
+  \begin{amGainAxis}
+    \amPlotSystem[name=H]
+  \end{amGainAxis}
+\end{amBode}
+
+\subsection*{6b. Dimensions personnalisées}
+\begin{amBode}[xmin=0.01, xmax=1000, width=12cm, heightAxis=4cm]
+  \begin{amGainAxis}[ymin=-30, ymax=30]
+    \amPlotSystem[name=H, blue, thick]
+  \end{amGainAxis}
+\end{amBode}
+
+\subsection*{6c. width=\string\linewidth}
+\begin{amBode}[xmin=0.01, xmax=100, width=\linewidth]
+  \begin{amGainAxis}[ymin=-20, ymax=25]
+    \amPlotSystem[name=H, red]
+  \end{amGainAxis}
+\end{amBode}
+
+\end{document}

@@ -1,0 +1,69 @@
+
+    \tikzset{
+        mylines/.style={ultra
+                thick, red},
+        myasymp/.style={Bode
+                lines,blue},
+        semilog lines/.style={thin, gray},
+        semilog lines 2/.style={semilog lines,gray!50},
+        semilog label x/.style={black, below, font=\footnotesize},
+        semilog label y/.style={black, right, font=\footnotesize},
+        semilog label xUnit/.style={black, below, font=\footnotesize},
+        semilog label yUnit/.style={black, right, font=\footnotesize}
+    }
+    \def\hauteur{6}
+    \def\largeur{15}
+    \def\esparg{\hauteur cm - 1cm}
+    \def\K{0.088}
+    \def\C0{562}
+    \def\fzeta{0.69}
+    \def\wn{434.4}
+    \def\pulBas{-2}
+    \def\pulHaut{3}
+    \def\dbbas{-100}
+    \def\dbhaut{80}
+    \def\argbas{-270}
+    \def\arghaut{-90}
+    \def\pasGain{20}
+    \def\pasArg{45}
+
+    \begin{center}
+        \begin{tikzpicture}
+            \node (top) at (0, 0)
+            {
+                \begin{tikzpicture}[yscale=\hauteur/(\dbhaut-\dbbas), xscale=\largeur/(\pulHaut-\pulBas)]
+                    \Unites{$\omega$ (\si{\radian\per\second})}{$A$ (\si{\decibel})}
+                    \OrdBode{\pasGain}
+                    \semilog{\pulBas}{\pulHaut}{\dbbas}{\dbhaut}
+
+                    \BodeGraph[mylines, samples=101]{\pulBas:\pulHaut}{\KAmp{\K}+\SOAmp{1}{\fzeta}{\wn}+\IntAmp{1}+\KAmp{\C0}}
+                    \BodeGraph[myasymp, samples=101]{\pulBas:\pulHaut}{\KAmp{\K}+\SOAmpAsymp{1}{\fzeta}{\wn}+\IntAmp{1}+\KAmp{\C0}}
+
+                    \BodeGraph[mylines, samples=101, dashed]{\pulBas:\pulHaut}{\KAmp{\K}+\SOAmp{1}{\fzeta}{\wn}+\IntAmp{1}}
+                    \BodeGraph[myasymp, samples=101, dashed]{\pulBas:\pulHaut}{\KAmp{\K}+\SOAmpAsymp{1}{\fzeta}{\wn}+\IntAmp{1}}
+
+                    \node[anchor=south west, fill=white, opacity=0.5, text opacity=1] at (-1.8,-80) {
+                        \begin{tabular}{l}
+                            \textcolor{black}{\rule{0.88cm}{0.02cm}} Corrigé \\
+                            \textcolor{black}{- - - -} Non corrigé
+                        \end{tabular}
+                    };
+
+
+                \end{tikzpicture}
+            };
+            \node (bottom) at (0, -\esparg)
+            {
+                \begin{tikzpicture}[yscale=\hauteur/(\arghaut-\argbas), xscale=\largeur/(\pulHaut-\pulBas)]
+                    \tikzset{semilog label y/.style={black, right, font=\footnotesize}} ;
+                    \Unites{$\omega$ (\si{\radian\per\second})}{$\varphi$ (\si{\degree})}
+                    \OrdBode{\pasArg}
+                    \semilog{\pulBas}{\pulHaut}{\argbas}{\arghaut}
+
+                    \BodeGraph[mylines, samples=101]{\pulBas:\pulHaut}{\KArg{\K}+\SOArg{1}{\fzeta}{\wn}+\IntArg{1}+\KArg{\C0}}
+                    \BodeGraph[myasymp, samples=101, const plot]{\pulBas:\pulHaut}{\KArg{\K}+\SOArgAsymp{1}{\fzeta}{\wn}+\IntArg{1}+\KArg{\C0}}
+
+                \end{tikzpicture}
+            };
+        \end{tikzpicture}
+    \end{center}

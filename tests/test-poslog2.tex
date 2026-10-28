@@ -1,0 +1,66 @@
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\ExplSyntaxOn
+\cs_set_protected:Nn \__amfrf_start_axis:nnn
+  {
+    \tl_clear:N \l__amfrf_axis_ytick_dist_tl
+    \tl_clear:N \l__amfrf_axis_xtick_dist_tl
+    \bool_if:NTF \g__amfrf_inside_bode_bool
+      {
+        \fp_set_eq:NN \l__amfrf_axis_xmin_fp \g__amfrf_bode_xmin_fp
+        \fp_set_eq:NN \l__amfrf_axis_xmax_fp \g__amfrf_bode_xmax_fp
+        \int_set_eq:NN \l__amfrf_axis_samples_int \g__amfrf_bode_samples_int
+      }{
+        \fp_set:Nn \l__amfrf_axis_xmin_fp { 0.01 }
+        \fp_set:Nn \l__amfrf_axis_xmax_fp { 100 }
+        \int_set:Nn \l__amfrf_axis_samples_int { 100 }
+      }
+    \__amfrf_parse_axis_options:n { #3 }
+    \tl_set:Nx \l__amfrf_axis_limits_tl
+      { xmin=\fp_use:N \l__amfrf_axis_xmin_fp, xmax=\fp_use:N \l__amfrf_axis_xmax_fp }
+    \bool_if:NTF \g__amfrf_inside_bode_bool
+      {
+        \int_gincr:N \g__amfrf_axis_index_int
+        \dim_set:Nn \l__amfrf_axis_pos_dim
+          { \l__amfrf_axis_height_dim + \l__amfrf_axis_sep_dim }
+        \fp_set:Nn \l__amfrf_axis_pos_fp
+          { -\g__amfrf_axis_index_int * \dim_to_decimal_in_unit:nn { \l__amfrf_axis_pos_dim } { 1cm } }
+        \tl_set:Nx \l__amfrf_axis_pos_tl
+          { at={ ( \amfrf@bode@leftpadding , \fp_use:N \l__amfrf_axis_pos_fp cm ) }, anchor=north~west }
+        \tl_set:Nx \l__amfrf_axis_allopts_tl
+          {
+            \exp_not:n { #2 } ,
+            \tl_use:N \l__amfrf_axis_pos_tl ,
+            \tl_use:N \l__amfrf_axis_limits_tl ,
+            \tl_use:N \l__amfrf_axis_ytick_dist_tl ,
+            \tl_use:N \l__amfrf_axis_xtick_dist_tl ,
+            \exp_not:V \l__amfrf_axis_unknown_keys_tl
+          }
+      }{
+        \tl_set:Nx \l__amfrf_axis_allopts_tl
+          {
+            \exp_not:n { #2 } ,
+            \tl_use:N \l__amfrf_axis_limits_tl ,
+            \tl_use:N \l__amfrf_axis_ytick_dist_tl ,
+            \tl_use:N \l__amfrf_axis_xtick_dist_tl ,
+            \exp_not:V \l__amfrf_axis_unknown_keys_tl
+          }
+      }
+    \cs_gset_eq:cN { amfrf@axis@opts@cur } \l__amfrf_axis_allopts_tl
+    \tl_log:N \l__amfrf_axis_allopts_tl
+    \ExplSyntaxOff
+    \expandafter\begin\expandafter{axis}\expandafter[\amfrf@axis@opts@cur]%
+  }
+\ExplSyntaxOff
+\begin{document}
+\begin{amBode}
+  \amSystem[name=G]{ \amGain[K=10] \amFirstOrder[tau=1] }
+  \begin{amGainAxis}
+    \amPlotSystem[name=G]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}
+    \amPlotSystem[name=G]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}

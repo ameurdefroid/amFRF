@@ -1,0 +1,64 @@
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{lipsum}
+
+\begin{document}
+
+\section*{amFRF -- PGFPlots integration test}
+
+\subsection*{1. Width, alignment, and markers}
+\lipsum[1]
+
+\begin{figure}[!htb]
+  \centering
+  \begin{amBode}[xmin=0.01, xmax=1000, width=\linewidth, heightAxis=4cm]
+    \amSystem[name=H2]
+    {
+      \amGain[K=100]
+      \amFirstOrder[tau=0.01]
+      \amFirstOrder[tau=0.5]
+    }
+    \begin{amGainAxis}[ymin=-80, ymax=20, ytick distance=20]
+      \amPlotSystem[name=H2, red, thick, samples=200, mark=square, mark size=1pt]
+    \end{amGainAxis}
+    \begin{amPhaseAxis}[ymin=-180, ymax=0, ytick distance=45]
+      \amPlotSystem[name=H2, red, thick, samples=200, mark=square, mark size=0.3pt]
+    \end{amPhaseAxis}
+  \end{amBode}
+  \caption{Diagramme de Bode Tests}
+\end{figure}
+
+\lipsum[1]
+
+\subsection*{2. Native PGFPlots options: styles, opacity, legends, arbitrary axis keys}
+\begin{amBode}[xmin=0.01, xmax=100, width=0.9\linewidth]
+  \amSystem[name=Hrapide]
+  {
+    \amGain[K=10]
+    \amFirstOrder[tau=0.05]
+  }
+  \amSystem[name=Hlent]
+  {
+    \amGain[K=10]
+    \amFirstOrder[tau=2]
+  }
+  \begin{amGainAxis}[
+      ymin=-30,
+      ymax=30,
+      legend pos=south east,
+      minor tick num=9,
+      every axis plot/.append style={line join=round}
+    ]
+    \amPlotSystem[name=Hrapide, blue, ultra thick, legend entry={fast}]
+    \amPlotSystem[name=Hlent, red, densely dashed, opacity=.6, legend entry={slow}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-100, ymax=10]
+    \amPlotSystem[name=Hrapide, blue, thick, mark=*, mark size=2pt, mark repeat=20]
+    \amPlotSystem[name=Hlent, red, loosely dashed, only marks, mark=square*, mark size=2pt, mark repeat=20]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\end{document}

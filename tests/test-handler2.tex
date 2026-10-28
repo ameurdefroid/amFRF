@@ -1,0 +1,22 @@
+\documentclass{article}
+\usepackage{pgfkeys}
+\def\amfrf@axis@unknown{}
+\pgfkeys{
+  /amfrf/axis/.is family, /amfrf/axis,
+  .unknown/.code={%
+    \ifx\pgfkeyscurrentvalue\pgfkeysnovalue\else
+      \ifx\amfrf@axis@unknown\@empty
+        \edef\amfrf@axis@unknown{%
+          \pgfkeyscurrentname={\unexpanded\expandafter{\pgfkeyscurrentvalue}}}%
+      \else
+        \edef\amfrf@axis@unknown{%
+          \unexpanded\expandafter{\amfrf@axis@unknown},%
+          \pgfkeyscurrentname={\unexpanded\expandafter{\pgfkeyscurrentvalue}}}%
+      \fi
+    \fi
+  }
+}
+\begin{document}
+\pgfkeys{/amfrf/axis/.cd, ylabel style={font=\small\itshape}, ymin=-40}
+Result: \meaning\amfrf@axis@unknown
+\end{document}

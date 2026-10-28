@@ -1,0 +1,26 @@
+% ============================================================
+% test-load.tex
+% Objectif : vérifier que le package se charge sans erreur,
+%            que toutes les commandes et environnements sont définis,
+%            et qu'un usage minimal produit un PDF sans crash.
+% Résultat attendu : compilation sans erreur ni warning fatal.
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test 1 — Chargement et usage minimal}
+
+% Système par défaut (name=H implicite)
+\amSystem{
+  \amGain
+}
+
+\begin{amBode}
+  \begin{amGainAxis}
+    \amPlotSystem[name=H]
+  \end{amGainAxis}
+\end{amBode}
+
+\end{document}

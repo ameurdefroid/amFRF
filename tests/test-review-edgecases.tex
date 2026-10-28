@@ -1,0 +1,152 @@
+% ============================================================
+% test-review-edgecases.tex
+% Revue finale — Point 3 : cas limites numériques et syntaxiques
+% Cas testés :
+%   A. K=0  : gain = -inf dB (NaN fp), phase = 0°
+%   B. K<0  : gain = |K| dB, phase = ±180°
+%   C. tau très petit (tau=1e-6) : comportement asymptotique
+%   D. samples=1 : un seul point, pas de crash
+%   E. samples=2 : deux points, coordonnées visibles
+%   F. Accolades imbriquées dans les options
+%   G. Clé répétée : la dernière valeur doit l'emporter (PGFPlots)
+%   H. Option sans valeur puis avec valeur (ex: dashed, color=red)
+%   I. Système avec un seul bloc (gain pur)
+%   J. \amSystem redéfini (même nom) : le nouveau remplace l'ancien
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+% ----------------------------------------------------------
+% A. K=0 : gain = 10*log10(0) = -Inf  => pgfplots doit l'ignorer
+% ----------------------------------------------------------
+\subsection*{A — K=0 (gain = -inf dB)}
+% ATTENDU : compilation sans crash TeX, pgfplots peut omettre
+%           les points invalides (NaN/Inf).
+\amSystem[name=Kzero]{ \amGain[K=0] }
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-200, ymax=5]
+    \amPlotSystem[name=Kzero, blue]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% B. K négatif : module inchangé, phase ±180°
+% ----------------------------------------------------------
+\subsection*{B — K=-5 (gain = 20*log10(5), phase = -180°)}
+\amSystem[name=Kneg]{ \amGain[K=-5] }
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=10, ymax=20]
+    \amPlotSystem[name=Kneg, blue, legend entry={$K=-5$}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-200, ymax=0]
+    \amPlotSystem[name=Kneg, blue]
+  \end{amPhaseAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% C. tau très petit : fréquence de coupure très haute
+% ----------------------------------------------------------
+\subsection*{C — tau=1e-6 (fréquence de coupure = 1e6 rad/s)}
+\amSystem[name=Hfast]{ \amFirstOrder[K=1, tau=0.000001] }
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-5, ymax=5]
+    \amPlotSystem[name=Hfast, red]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% D. samples=1 : un seul intervalle = 2 points
+% ----------------------------------------------------------
+\subsection*{D — samples=1 (2 points calculés)}
+\amSystem[name=Hs1]{ \amGain[K=10] \amFirstOrder[tau=1] }
+\begin{amBode}[xmin=0.01, xmax=100, samples=1]
+  \begin{amGainAxis}[ymin=-10, ymax=30]
+    \amPlotSystem[name=Hs1, blue, only marks, mark=*]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% E. samples=2 : trois points
+% ----------------------------------------------------------
+\subsection*{E — samples=2 (3 points)}
+\begin{amBode}[xmin=0.01, xmax=100, samples=2]
+  \begin{amGainAxis}[ymin=-10, ymax=30]
+    \amPlotSystem[name=Hs1, red, only marks, mark=square]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% F. Accolades imbriquées dans les valeurs d'options
+% ----------------------------------------------------------
+\subsection*{F — Accolades imbriquées (legend style multi-niveau)}
+\amSystem[name=Hf]{ \amGain[K=5] \amFirstOrder[tau=0.5] }
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[
+      ymin=-10, ymax=20,
+      legend style={
+        draw=black!50,
+        fill=white,
+        font=\small
+      }
+    ]
+    \amPlotSystem[name=Hf, blue, legend entry={$H$}]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% G. Clé répétée : ymin apparaît deux fois
+%    PGFPlots doit utiliser la dernière valeur
+% ----------------------------------------------------------
+\subsection*{G — Option répétée (ymin deux fois)}
+\amSystem[name=Hr]{ \amGain[K=1] }
+\begin{amBode}[xmin=0.01, xmax=100]
+  % ymin=-100 sera écrasé par ymin=-5 si PGFPlots prend la dernière
+  \begin{amGainAxis}[ymin=-100, ymax=10, ymin=-5]
+    \amPlotSystem[name=Hr, blue]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% H. Options mixtes : sans valeur PUIS avec valeur
+% ----------------------------------------------------------
+\subsection*{H — Mixte sans-valeur et avec-valeur}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-10, ymax=25]
+    \amPlotSystem[name=Hf, dashed, color=orange, thick, opacity=0.8]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% I. Système à un seul bloc (gain pur, déjà testé dans test-gain
+%    mais on vérifie ici l'absence de phase axis)
+% ----------------------------------------------------------
+\subsection*{I — Gain pur seul sans amPhaseAxis}
+\amSystem[name=Hpure]{ \amGain[K=3] }
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=5, ymax=15]
+    \amPlotSystem[name=Hpure, purple]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% J. \amSystem redéfini : le nouveau système remplace l'ancien
+% ----------------------------------------------------------
+\subsection*{J — Redéfinition de système (même nom)}
+\amSystem[name=Hredef]{ \amGain[K=100] }  % 40 dB
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=35, ymax=45]
+    \amPlotSystem[name=Hredef, blue, legend entry={avant (40 dB)}]
+  \end{amGainAxis}
+\end{amBode}
+
+% Redéfinition
+\amSystem[name=Hredef]{ \amGain[K=1] }  % 0 dB
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-5, ymax=5]
+    \amPlotSystem[name=Hredef, red, legend entry={après (0 dB)}]
+  \end{amGainAxis}
+\end{amBode}
+
+\end{document}

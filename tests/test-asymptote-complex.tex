@@ -1,0 +1,35 @@
+% ============================================================
+% test-asymptote-complex.tex
+% Objectif : verifier les asymptotes d'un produit dans l'ordre :
+%   integrateur -> zero du 1er ordre -> double zero du 2nd ordre.
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test asymptotes -- produit intégrateur / zéro / zéro du 2nd ordre}
+
+% H(p) = 2 * (1 + p) * (1 + 0.02 p + p^2/100^2) / p
+% Ordre des blocs : integrateur, zero 1er ordre (tau=1), zero 2nd ordre (wn=100, xi=0.1)
+\amSystem[name=Hz]{ 
+  \amIntegrator[K=2, n=1]
+  \amFirstOrder[type=zero, tau=1]
+  \amSecondOrder[type=zero, omega=100, xi=0.1]
+}
+
+\begin{amBode}[xmin=0.01, xmax=1000, samples=200]
+  \begin{amGainAxis}[ymin=-80, ymax=80]
+    \amPlotSystem[name=Hz, blue, thick, mode=both,
+      legend entry={$\frac{2(1+p)(1+0{,}02p+p^2/100^2)}{p}$, mode=both}]
+    \amPlotSystem[name=Hz, red,  thick, mode=asymptotic,
+      legend entry={Asymptote seule}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-150, ymax=200]
+    \amPlotSystem[name=Hz, blue, thick, mode=both]
+    \amPlotSystem[name=Hz, red,  thick, mode=asymptotic,
+      legend entry={Phase asymptote}]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\end{document}

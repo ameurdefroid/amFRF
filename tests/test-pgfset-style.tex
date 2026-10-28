@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{siunitx}
+\newtoks\mytoks
+\begin{document}
+\mytoks={ylabel style={font=\small\itshape}}
+\pgfplotsset{myopts/.style={\the\mytoks}}
+\begin{tikzpicture}
+\begin{axis}[xmode=log, myopts]
+\addplot coordinates {(0.1,0)(1,0)(10,0)};
+\end{axis}
+\end{tikzpicture}
+\end{document}

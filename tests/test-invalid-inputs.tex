@@ -1,0 +1,68 @@
+% ============================================================
+% test-invalid-inputs.tex
+% Objectif : tester la robustesse face aux entrées invalides.
+% NOTE : certains tests DOIVENT produire une erreur contrôlée.
+%        Commenter/décommenter les blocs pour tester un par un.
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test 11 — Entrées invalides}
+
+%% --- Test 11a : système inexistant ---
+%% ATTENDU : erreur LaTeX mentionnant une séquence indéfinie
+%% ou silence (séquence vide = courbe absente).
+%\begin{amBode}[xmin=0.01, xmax=100]
+%  \begin{amGainAxis}
+%    \amPlotSystem[name=Unknown]
+%  \end{amGainAxis}
+%\end{amBode}
+
+%% --- Test 11b : option inconnue dans amGainAxis ---
+%% ATTENDU : forwarding vers PGFPlots => PGFPlots émet une info/warning.
+%\amSystem[name=H]{ \amGain[K=1] }
+%\begin{amBode}[xmin=0.01, xmax=100]
+%  \begin{amGainAxis}[foo=bar]
+%    \amPlotSystem[name=H]
+%  \end{amGainAxis}
+%\end{amBode}
+
+%% --- Test 11c : tau=0 (division par zéro potentielle) ---
+%% ATTENDU : erreur fp ou valeur NaN, mais pas de crash TeX incontrôlé.
+%\amSystem[name=Htau0]{ \amFirstOrder[K=1, tau=0] }
+%\begin{amBode}[xmin=0.01, xmax=100]
+%  \begin{amGainAxis}
+%    \amPlotSystem[name=Htau0]
+%  \end{amGainAxis}
+%\end{amBode}
+
+%% --- Test 11d : xmin > xmax ---
+%% ATTENDU : logstep négatif => coordonnées à l'envers ou erreur fp.
+%\amSystem[name=H]{ \amGain[K=1] }
+%\begin{amBode}[xmin=1000, xmax=0.01]
+%  \begin{amGainAxis}
+%    \amPlotSystem[name=H]
+%  \end{amGainAxis}
+%\end{amBode}
+
+%% --- Test 11e : K très grand ---
+%% ATTENDU : compilation normale, gain = 200 dB.
+\amSystem[name=Hgrand]{ \amGain[K=100000] }
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=190, ymax=210]
+    \amPlotSystem[name=Hgrand, blue]
+  \end{amGainAxis}
+\end{amBode}
+
+%% --- Test 11f : left padding > width ---
+%% ATTENDU : protection active, left padding ramené à 0.3*width.
+\amSystem[name=Hprot]{ \amGain[K=1] }
+\begin{amBode}[xmin=0.01, xmax=100, width=5cm, left padding=10cm]
+  \begin{amGainAxis}
+    \amPlotSystem[name=Hprot]
+  \end{amGainAxis}
+\end{amBode}
+
+\end{document}

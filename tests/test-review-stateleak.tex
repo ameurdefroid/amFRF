@@ -1,0 +1,180 @@
+% ============================================================
+% test-review-stateleak.tex
+% Revue finale — Point 4 : robustesse et isolation d'état
+% Cas testés :
+%   A. Deux amBode successifs : pas de fuite xmin/xmax/samples
+%   B. Deux tikzpicture indépendants (sans amBode) intercalés
+%   C. amBode imbriqués dans des environments (minipage, figure)
+%   D. \amBodeSetup avant amBode (effet sur l'axe suivant)
+%   E. Système défini INSIDE amBode (ordre de définition)
+%   F. amAxis seul (hors amBode) : fonctionne indépendamment
+%   G. Plusieurs systèmes, mêmes noms dans des groupes différents
+%   H. amGainAxis seul puis amGainAxis+amPhaseAxis : xlabel correct
+%   I. Erreur utilisateur : système inexistant => warning, pas crash
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\usepackage{geometry}
+\geometry{margin=2cm}
+\begin{document}
+
+% ----------------------------------------------------------
+% A. Deux amBode successifs avec des paramètres différents
+%    ATTENDU : chaque amBode utilise ses propres xmin/xmax/samples
+% ----------------------------------------------------------
+\subsection*{A — Isolation entre deux amBode successifs}
+\amSystem[name=Ha]{ \amGain[K=10] \amFirstOrder[tau=1] }
+
+% Premier Bode : xmin=0.01, xmax=10, samples=50
+\begin{amBode}[xmin=0.01, xmax=10, samples=50]
+  \begin{amGainAxis}[ymin=-10, ymax=25]
+    \amPlotSystem[name=Ha, blue, legend entry={Bode 1 — xmax=10}]
+  \end{amGainAxis}
+\end{amBode}
+
+% Deuxième Bode : xmin=1, xmax=1000, samples=200
+% ATTENDU : axe de 1 à 1000, courbe recalculée sur 200 points
+\begin{amBode}[xmin=1, xmax=1000, samples=200]
+  \begin{amGainAxis}[ymin=-40, ymax=25]
+    \amPlotSystem[name=Ha, red, legend entry={Bode 2 — xmax=1000}]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% B. tikzpicture natif entre deux amBode
+%    ATTENDU : le tikzpicture ne perturbe pas amFRF
+% ----------------------------------------------------------
+\subsection*{B — tikzpicture natif intercalé}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-10, ymax=25]
+    \amPlotSystem[name=Ha, blue]
+  \end{amGainAxis}
+\end{amBode}
+
+% tikzpicture natif
+\begin{tikzpicture}
+  \draw[red, thick] (0,0) -- (2,1) node[right]{TikZ natif};
+\end{tikzpicture}
+
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-10, ymax=25]
+    \amPlotSystem[name=Ha, green!60!black, legend entry={après tikzpicture}]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% C. amBode dans une minipage
+% ----------------------------------------------------------
+\subsection*{C — amBode dans une minipage}
+\begin{minipage}{0.48\linewidth}
+  \begin{amBode}[xmin=0.01, xmax=100, width=\linewidth]
+    \begin{amGainAxis}[ymin=-10, ymax=25]
+      \amPlotSystem[name=Ha, blue]
+    \end{amGainAxis}
+  \end{amBode}
+\end{minipage}%
+\hfill
+\begin{minipage}{0.48\linewidth}
+  \begin{amBode}[xmin=0.01, xmax=100, width=\linewidth]
+    \begin{amGainAxis}[ymin=-10, ymax=25]
+      \amPlotSystem[name=Ha, red]
+    \end{amGainAxis}
+  \end{amBode}
+\end{minipage}
+
+% ----------------------------------------------------------
+% D. \amBodeSetup avant amBode (ne doit PAS affecter amBode)
+%    amBodeSetup appelle __amfrf_parse_axis_options qui modifie
+%    les variables locales d'axe — mais amBode réinitialise tout.
+% ----------------------------------------------------------
+\subsection*{D — \amBodeSetup avant amBode}
+\amBodeSetup{axis sep=3cm}
+\begin{amBode}[xmin=0.01, xmax=100]
+  % L'axis sep=3cm de amBodeSetup ne doit PAS s'appliquer ici
+  % car __amfrf_start_axis:nnn réinitialise axis sep à 1cm par défaut.
+  \begin{amGainAxis}[ymin=-10, ymax=25]
+    \amPlotSystem[name=Ha, blue]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-100, ymax=5]
+    \amPlotSystem[name=Ha, blue]
+  \end{amPhaseAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% E. Système défini INSIDE amBode (ordre de définition libre)
+% ----------------------------------------------------------
+\subsection*{E — Système défini à l'intérieur de amBode}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \amSystem[name=Hinside]{ \amGain[K=5] \amFirstOrder[tau=0.2] }
+  \begin{amGainAxis}[ymin=-10, ymax=20]
+    \amPlotSystem[name=Hinside, purple, legend entry={défini dedans}]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% F. amAxis seul (hors amBode) : placement non contrôlé par amBode
+% ----------------------------------------------------------
+\subsection*{F — amAxis seul (hors amBode)}
+\amSystem[name=Hax]{ \amGain[K=2] \amFirstOrder[tau=0.5] }
+\begin{tikzpicture}
+  \begin{amAxis}[ymin=-5, ymax=15]
+    \amPlotSystem[name=Hax, orange, thick]
+  \end{amAxis}
+\end{tikzpicture}
+
+% ----------------------------------------------------------
+% G. Même nom de système redéfini : isolation entre groupes
+% ----------------------------------------------------------
+\subsection*{G — Redéfinition partielle (même nom, plusieurs amBode)}
+\amSystem[name=Hg]{ \amGain[K=100] }  % 40 dB
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=35, ymax=45]
+    \amPlotSystem[name=Hg, blue, legend entry={K=100 (40 dB)}]
+  \end{amGainAxis}
+\end{amBode}
+
+\amSystem[name=Hg]{ \amGain[K=0.01] }  % -40 dB
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-45, ymax=-35]
+    \amPlotSystem[name=Hg, red, legend entry={K=0.01 (-40 dB)}]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% H. amGainAxis seul puis gain+phase : xlabel correct dans les 2 cas
+%    - seul : xlabel doit apparaître en bas de l'axe gain (node)
+%    - avec phase : xlabel sur l'axe phase uniquement
+% ----------------------------------------------------------
+\subsection*{H — xlabel : gain seul vs gain+phase}
+\amSystem[name=Hx]{ \amGain[K=5] }
+% Cas 1 : gain seul => xlabel ajouté par __amfrf_end_amBode via \node
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=10, ymax=20]
+    \amPlotSystem[name=Hx, blue]
+  \end{amGainAxis}
+\end{amBode}
+
+% Cas 2 : gain + phase => xlabel sur amPhaseAxis
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=10, ymax=20]
+    \amPlotSystem[name=Hx, blue]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-10, ymax=10]
+    \amPlotSystem[name=Hx, blue]
+  \end{amPhaseAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% I. Système inexistant : warning PGFPlots, pas de crash TeX
+%    ATTENDU : message d'erreur contrôlé, PDF produit quand même
+% ----------------------------------------------------------
+\subsection*{I — Système inexistant (robustesse erreur utilisateur)}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-10, ymax=10]
+    % "NoSuchSystem" n'existe pas : doit produire warning, pas crash fatal
+    \amPlotSystem[name=NoSuchSystem, blue]
+  \end{amGainAxis}
+\end{amBode}
+
+\end{document}

@@ -1,0 +1,75 @@
+﻿% ============================================================
+% test-options-forwarding.tex
+% Objectif : tester le forwarding exhaustif des options PGFPlots.
+% BUGS CONNUS À TESTER :
+%   Bug A : ymin/ymax capturés par amfrf/axis mais jamais transmis à PGFPlots
+%   Bug B : ytick distance forwarded via .unknown (y distance alias supprimé)
+%   Bug C : options avec espace (legend pos, minor tick num) dans unknown keys
+% Résultat attendu : TOUTES les options doivent avoir effet visuel.
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test 8 — Forwarding options PGFPlots}
+
+\amSystem[name=H]{
+  \amGain[K=10]
+  \amFirstOrder[tau=1]
+}
+
+\subsection*{8a. ymin/ymax — Bug A}
+% ATTENDU : les axes doivent être limités à ymin=-80 et ymax=20
+% Si le bug est présent : l'axe s'autoscale (probablement -5 à 25)
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-80, ymax=20]
+    \amPlotSystem[name=H, blue, thick]
+  \end{amGainAxis}
+\end{amBode}
+
+\subsection*{8b. ytick distance — Bug B}
+% ATTENDU : graduations tous les 20 dB
+% Si bug présent : ytick distance ignoré ou erreur de compilation
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-80, ymax=20, ytick distance=20]
+    \amPlotSystem[name=H, blue, thick]
+  \end{amGainAxis}
+\end{amBode}
+
+\subsection*{8c. ytick distance — même résultat que 8b}
+% L'alias y distance ayant été supprimé, ytick distance est la seule syntaxe.
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-60, ymax=20, ytick distance=20]
+    \amPlotSystem[name=H, red]
+  \end{amGainAxis}
+\end{amBode}
+
+\subsection*{8d. Options PGFPlots pures}
+% legend pos, minor tick num, ylabel style, grid=both
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[
+      ymin=-40, ymax=30,
+      legend pos=south east,
+      minor tick num=4,
+      ylabel style={font=\small\itshape}
+    ]
+    \amPlotSystem[name=H, blue, thick, legend entry={$H(j\omega)$}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[
+      ymin=-100, ymax=5,
+      every axis plot/.append style={line join=round}
+    ]
+    \amPlotSystem[name=H, blue, thick]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\subsection*{8e. width dans amGainAxis (option PGFPlots, pas amBode)}
+% width passé à amGainAxis doit aller dans unknown et être transmis à PGFPlots
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-40, ymax=30, width=8cm]
+    \amPlotSystem[name=H, green!60!black]
+  \end{amGainAxis}
+\end{amBode}
+
+\end{document}

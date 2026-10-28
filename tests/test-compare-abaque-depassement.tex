@@ -1,0 +1,29 @@
+% ============================================================
+% test-compare-abaque-depassement.tex
+% Objectif : comparer l'abaque de depassement original
+% (amBodegraph \AbaqueDepassement) avec la version PGFPlots
+% du package amFRF (\amAbaqueDepassement).
+% ============================================================
+\documentclass{article}
+\usepackage{amBodegraph}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Comparaison des abaques de depassement (2\textsuperscript{e} ordre)}
+
+\noindent
+
+\subsection*{amBodegraph : \textbackslash AbaqueDepassement}
+\centering
+\begin{tikzpicture}
+\AbaqueDepassement
+\end{tikzpicture}
+\hfill
+\subsection*{amFRF : \textbackslash amAbaqueDepassement}
+
+\begin{center}
+\amAbaqueDepassement
+\end{center}
+
+\end{document}

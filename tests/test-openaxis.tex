@@ -1,0 +1,25 @@
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{expl3}
+\ExplSyntaxOn
+\tl_new:N \l__test_allopts_tl
+% Helper: opens axis with options passed as #1
+% Defined in ExplSyntaxOff so \begin{axis} and [#1] use normal catcodes
+\ExplSyntaxOff
+\long\def\amfrfOpenAxis#1{\begin{axis}[#1]}
+\ExplSyntaxOn
+\cs_new_protected:Nn \__test_axis:
+{
+  \tl_set:Nx \l__test_allopts_tl { xmode=log,grid=both,xmin=0.01,xmax=100 }
+  \ExplSyntaxOff
+  \exp_args:NV \amfrfOpenAxis \l__test_allopts_tl
+  \addplot coordinates {(0.1,5)(1,5)(10,5)};
+  \end{axis}
+}
+\ExplSyntaxOff
+\begin{document}
+\begin{tikzpicture}
+\ExplSyntaxOn \__test_axis: \ExplSyntaxOff
+\end{tikzpicture}
+\end{document}

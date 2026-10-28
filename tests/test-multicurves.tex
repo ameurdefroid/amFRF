@@ -1,0 +1,62 @@
+% ============================================================
+% test-multicurves.tex
+% Objectif : tester plusieurs courbes sur le même axe.
+% Vérifier :
+%   - plusieurs \amPlotSystem dans le même amGainAxis
+%   - styles indépendants (couleur, tiret, épaisseur)
+%   - légendes individuelles
+%   - aucune collision entre systèmes
+%   - marker et mark size forwarded correctement
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test 9 — Multi-courbes}
+
+\amSystem[name=H1]{
+  \amGain[K=10]
+  \amFirstOrder[tau=0.05]
+}
+\amSystem[name=H2]{
+  \amGain[K=10]
+  \amFirstOrder[tau=2]
+}
+\amSystem[name=H3]{
+  \amGain[K=1]
+  \amFirstOrder[tau=0.5]
+  \amFirstOrder[tau=0.5, type=zero]
+}
+
+\begin{amBode}[xmin=0.01, xmax=100, width=0.9\linewidth]
+
+  \begin{amGainAxis}[ymin=-30, ymax=30, legend pos=south west]
+    \amPlotSystem[name=H1, blue,  ultra thick, legend entry={$H_1$ rapide}]
+    \amPlotSystem[name=H2, red,   densely dashed, opacity=0.7, legend entry={$H_2$ lent}]
+    \amPlotSystem[name=H3, green!60!black, dashdotted, legend entry={$H_3$ zéro-pôle}]
+  \end{amGainAxis}
+
+  \begin{amPhaseAxis}[ymin=-100, ymax=10]
+    % mark direct PGFPlots
+    \amPlotSystem[name=H1, blue,  thick, mark=*, mark size=2pt, mark repeat=15]
+    % mark direct PGFPlots
+    \amPlotSystem[name=H2, red,   dashed, mark=square*, mark size=2pt, mark repeat=15]
+    \amPlotSystem[name=H3, green!60!black]
+  \end{amPhaseAxis}
+
+\end{amBode}
+
+% Test réinitialisation : même nom H1, second système différent
+\amSystem[name=H1]{
+  \amGain[K=0.1]
+}
+
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-25, ymax=5]
+    % Doit afficher K=0.1 => -20 dB, PAS l'ancien H1
+    \amPlotSystem[name=H1, purple, thick, legend entry={H1 réinitialisé (--20 dB)}]
+  \end{amGainAxis}
+\end{amBode}
+
+\end{document}

@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  xmode=log,
+  ylabel style={font=\small\itshape},
+  xmin=0.01, xmax=100
+]
+\addplot coordinates {(0.1,5)(1,5)(10,5)};
+\end{axis}
+\end{tikzpicture}
+\end{document}

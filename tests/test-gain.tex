@@ -1,0 +1,44 @@
+% ============================================================
+% test-gain.tex
+% Objectif : vérifier le calcul du gain pur pour plusieurs K.
+% Valeurs théoriques :
+%   K=1    => 0 dB
+%   K=10   => 20 dB
+%   K=0.1  => -20 dB
+%   K=100  => 40 dB
+%   K=-1   => 0 dB (le module de -1 est 1)
+% Phase = 0° pour K>0, -180° pour K<0.
+% Résultat attendu : compilation sans erreur, courbes plates.
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test 2 — Gain pur}
+
+\amSystem[name=G1]{ \amGain[K=1]   }
+\amSystem[name=G10]{ \amGain[K=10]  }
+\amSystem[name=G01]{ \amGain[K=0.1] }
+\amSystem[name=G100]{ \amGain[K=100] }
+% K négatif : module = 1, phase = -180°
+\amSystem[name=Gneg]{ \amGain[K=-1] }
+
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-30, ymax=50]
+    \amPlotSystem[name=G1,   blue,         legend entry={K=1 (0 dB)}]
+    \amPlotSystem[name=G10,  red,          legend entry={K=10 (20 dB)}]
+    \amPlotSystem[name=G01,  green!60!black, legend entry={K=0.1 (-20 dB)}]
+    \amPlotSystem[name=G100, orange,       legend entry={K=100 (40 dB)}]
+    \amPlotSystem[name=Gneg, purple,dashed,legend entry={K=-1 (0 dB)}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-200, ymax=20]
+    \amPlotSystem[name=G1,   blue]
+    \amPlotSystem[name=G10,  red]
+    \amPlotSystem[name=G01,  green!60!black]
+    \amPlotSystem[name=G100, orange]
+    \amPlotSystem[name=Gneg, purple, dashed]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\end{document}

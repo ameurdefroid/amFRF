@@ -1,0 +1,43 @@
+% ============================================================
+% test-phaseunwrap.tex
+% Objectif : vérifier la continuité de la phase (unwrap)
+%            avec plusieurs pôles qui font dépasser -180°.
+% Système : 3 pôles => phase tend vers -270°.
+% Résultat attendu :
+%   - courbe de phase continue, sans saut ±360°
+%   - phase commence à 0° et finit vers -270°
+%   - aucune discontinuité visible
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test 5 — Déroulement de phase (unwrap)}
+
+% 3 pôles : tau=1, tau=10, tau=100
+% Phase asymptotique = -270°
+\amSystem[name=H3poles]{
+  \amFirstOrder[K=1, tau=1,   type=pole]
+  \amFirstOrder[K=1, tau=10,  type=pole]
+  \amFirstOrder[K=1, tau=100, type=pole]
+}
+
+% 2 pôles pour comparer : phase asymptotique = -180°
+\amSystem[name=H2poles]{
+  \amFirstOrder[K=1, tau=1,  type=pole]
+  \amFirstOrder[K=1, tau=10, type=pole]
+}
+
+\begin{amBode}[xmin=0.001, xmax=10000, samples=400]
+  \begin{amGainAxis}[ymin=-120, ymax=5]
+    \amPlotSystem[name=H3poles, blue, legend entry={3 pôles (--270°)}]
+    \amPlotSystem[name=H2poles, red,  legend entry={2 pôles (--180°)}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-300, ymax=10]
+    \amPlotSystem[name=H3poles, blue]
+    \amPlotSystem[name=H2poles, red]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\end{document}

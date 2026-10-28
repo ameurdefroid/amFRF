@@ -1,0 +1,15 @@
+﻿\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+% T=0.2s, [1,100], samples=20 : dernier point doit etre ~-1145 deg
+\begin{amBode}[xmin=1, xmax=100, samples=20]
+  \amSystem[name=D]{ \amDelay[T=0.2] }
+  \begin{amGainAxis}[ymin=-1,ymax=1]
+    \amPlotSystem[name=D, blue, thick]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-1200, ymax=50, ytick distance=200]
+    \amPlotSystem[name=D, blue, thick]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}

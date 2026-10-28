@@ -1,0 +1,83 @@
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\usepackage{geometry}
+\geometry{margin=1.5cm}
+\begin{document}
+
+\section*{Test amBodeSetup -- toutes les clés persistantes}
+
+% Pré-configure TOUT ce qui devrait être persistant :
+% width, height axis, left padding, xlabel, xmin, xmax, samples,
+% axis sep, symbolic (true).
+\amBodeSetup{
+  width=8cm,
+  height axis=3cm,
+  left padding=1.5cm,
+  xlabel={$f$ custom label},
+  xmin=1,
+  xmax=1000,
+  samples=50,
+  axis sep=3cm,
+  symbolic=false
+}
+
+\amSystem[name=G]{
+  \amGain[K=10]
+  \amFirstOrder[type=pole, tau=0.1]
+}
+
+\typeout{==DEBUG== amfrfBodeWidth=\amfrfBodeWidth}
+\typeout{==DEBUG== amfrfBodeHeightaxis=\amfrfBodeHeightaxis}
+\typeout{==DEBUG== amfrfBodeLeftpadding=\amfrfBodeLeftpadding}
+\typeout{==DEBUG== amfrfBodeXmin=\amfrfBodeXmin}
+\typeout{==DEBUG== amfrfBodeXmax=\amfrfBodeXmax}
+\typeout{==DEBUG== amfrfBodeSamples=\amfrfBodeSamples}
+\typeout{==DEBUG== amfrfBodeAxisSep=\amfrfBodeAxisSep}
+\typeout{==DEBUG== amfrfBodeSymbolic=\amfrfBodeSymbolic}
+
+\subsection*{1. amBode SANS options -- doit hériter de tout (8cm large,
+3cm haut, sep 3cm, xmin=1, xmax=1000, samples=50, symbolic=false)}
+\begin{amBode}
+  \begin{amGainAxis}
+    \amPlotSystem[name=G, red, thick]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}
+    \amPlotSystem[name=G, red, thick]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\typeout{==DEBUG-AFTER-BODE1== amfrfBodeWidth=\amfrfBodeWidth}
+\typeout{==DEBUG-AFTER-BODE1== amfrfBodeAxisSep=\amfrfBodeAxisSep}
+\typeout{==DEBUG-AFTER-BODE1== amfrfBodeSamples=\amfrfBodeSamples}
+
+\subsection*{2. amBode avec width= et axis sep= explicites -- surcharge
+LOCALE à cette figure uniquement (12cm large, sep 0.5cm) ; les valeurs
+globales (8cm/3cm) sont restaurées après \texttt{\textbackslash end\{amBode\}}
+car l'environnement forme un groupe TeX}
+\begin{amBode}[width=12cm, axis sep=0.5cm]
+  \begin{amGainAxis}
+    \amPlotSystem[name=G, blue, thick]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}
+    \amPlotSystem[name=G, blue, thick]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\typeout{==DEBUG-AFTER-BODE2== amfrfBodeWidth=\amfrfBodeWidth}
+\typeout{==DEBUG-AFTER-BODE2== amfrfBodeAxisSep=\amfrfBodeAxisSep}
+
+\subsection*{3. Re-configuration via amBodeSetup{symbolic} -- active le mode
+symbolique pour tous les amBode suivants}
+\amBodeSetup{symbolic}
+\typeout{==DEBUG-BODE3== amfrfBodeSymbolic=\amfrfBodeSymbolic}
+\begin{amBode}
+  \begin{amGainAxis}
+    \amPlotSystem[name=G, green!50!black, thick]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}
+    \amPlotSystem[name=G, green!50!black, thick]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\end{document}

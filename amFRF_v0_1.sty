@@ -1,0 +1,796 @@
+% amFRF.sty
+% A Frequency Response Framework for LaTeX
+% Version 0.1
+% Date: 2026-07-09
+
+\NeedsTeXFormat{LaTeX2e}[2020-02-02]
+\RequirePackage{expl3}
+\ProvidesExplPackage{amFRF}{2026-07-09}{0.1}{A Frequency Response Framework}
+
+\RequirePackage{xparse}
+
+% PGFPlots and TikZ require standard catcodes (spaces must be significant).
+\ExplSyntaxOff
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ============================================================
+% PGFKeys families — operated outside ExplSyntaxOn so that
+% key names containing spaces are preserved intact.
+% ============================================================
+
+% A robust empty-macro test: \detokenize expands the macro once, then
+% \if\relax<result>\relax is true exactly when the result is empty.
+\long\def\amfrfIfEmpty#1{%
+  \if\relax\detokenize\expandafter{#1}\relax
+    \expandafter\@firstoftwo
+  \else
+    \expandafter\@secondoftwo
+  \fi
+}
+
+% Helpers for forwarding fragile unknown keys to PGFPlots/TikZ.
+% Directly inserting a macro that contains non-expandable commands such as
+% \small or \itshape into the optional argument of \begin{axis} or
+% \addplot causes an input-stack overflow.  The safe workaround is to
+% define a temporary style (/pgfplots/<name> or /tikz/<name>) whose body
+% is the token content, and then pass only the style name to PGFPlots.
+\newtoks\amfrfUnknownToks
+\long\def\amfrfDefinePgfplotsStyle#1#2{%
+  \amfrfUnknownToks=\expandafter{#2}%
+  \edef\amfrfTmp{\noexpand\pgfplotsset{#1/.style={\the\amfrfUnknownToks}}}%
+  \amfrfTmp}
+\long\def\amfrfDefineTikzStyle#1#2{%
+  \amfrfUnknownToks=\expandafter{#2}%
+  \edef\amfrfTmp{\noexpand\tikzset{#1/.style={\the\amfrfUnknownToks}}}%
+  \amfrfTmp}
+
+% --- amBode options ---
+% Known keys set Bode-wide defaults; the rest are forwarded to tikzpicture.
+\def\amfrfBodeXmin{0.01}
+\def\amfrfBodeXmax{100}
+\def\amfrfBodeSamples{100}
+\def\amfrfBodeWidth{9cm}
+\def\amfrfBodeHeightaxis{5.5cm}
+\def\amfrfBodeLeftpadding{2cm}
+\def\amfrfBodeXlabel{$\omega~(\unit{\radian\per\second})$}
+\def\amfrfBodeUnknown{}
+\pgfkeys{
+  /amfrf/bode/.is family,
+  /amfrf/bode,
+  xmin/.store in=\amfrfBodeXmin,
+  xmax/.store in=\amfrfBodeXmax,
+  samples/.store in=\amfrfBodeSamples,
+  width/.store in=\amfrfBodeWidth,
+  heightAxis/.store in=\amfrfBodeHeightaxis,
+  left padding/.store in=\amfrfBodeLeftpadding,
+  leftPadding/.store in=\amfrfBodeLeftpadding,
+  xlabel/.store in=\amfrfBodeXlabel,
+  .unknown/.code={%
+    \ifx\pgfkeyscurrentvalue\pgfkeysnovalue
+      \amfrfIfEmpty\amfrfBodeUnknown
+        {\edef\amfrfBodeUnknown{\pgfkeyscurrentname}}%
+        {\edef\amfrfBodeUnknown{%
+           \unexpanded\expandafter{\amfrfBodeUnknown},\pgfkeyscurrentname}}%
+    \else
+      \amfrfIfEmpty\amfrfBodeUnknown
+        {\edef\amfrfBodeUnknown{%
+           \pgfkeyscurrentname={\unexpanded\expandafter{\pgfkeyscurrentvalue}}}}%
+        {\edef\amfrfBodeUnknown{%
+           \unexpanded\expandafter{\amfrfBodeUnknown},%
+           \pgfkeyscurrentname={\unexpanded\expandafter{\pgfkeyscurrentvalue}}}}%
+    \fi
+  }
+}
+
+% --- amAxis options ---
+% amFRF semantic keys: xmin, xmax, samples, axis sep, y distance, x distance.
+% ymin, ymax and all other PGFPlots keys are forwarded untouched.
+\def\amfrfAxisXmin{}       % will be set from global context
+\def\amfrfAxisXmax{}
+\def\amfrfAxisSamples{}
+\def\amfrfAxisAxissep{}
+\def\amfrfAxisYdistance{}
+\def\amfrfAxisXdistance{}
+\def\amfrfAxisUnknown{}
+\pgfkeys{
+  /amfrf/axis/.is family,
+  /amfrf/axis,
+  xmin/.code={\def\amfrfAxisXmin{#1}},
+  xmax/.code={\def\amfrfAxisXmax{#1}},
+  samples/.code={\def\amfrfAxisSamples{#1}},
+  axis sep/.code={\def\amfrfAxisAxissep{#1}},
+  y distance/.code={\def\amfrfAxisYdistance{#1}},
+  x distance/.code={\def\amfrfAxisXdistance{#1}},
+  .unknown/.code={%
+    % Accumulate unknown keys in \amfrfAxisUnknown.  Both the existing
+    % content and the new value are wrapped in \unexpanded so that font
+    % commands (\small, \itshape …) or other non-expandable tokens stored
+    % from a previous key are never re-expanded by the \edef.
+    \ifx\pgfkeyscurrentvalue\pgfkeysnovalue
+      \amfrfIfEmpty\amfrfAxisUnknown
+        {\edef\amfrfAxisUnknown{\pgfkeyscurrentname}}%
+        {\edef\amfrfAxisUnknown{%
+           \unexpanded\expandafter{\amfrfAxisUnknown},\pgfkeyscurrentname}}%
+    \else
+      \amfrfIfEmpty\amfrfAxisUnknown
+        {\edef\amfrfAxisUnknown{%
+           \pgfkeyscurrentname={\unexpanded\expandafter{\pgfkeyscurrentvalue}}}}%
+        {\edef\amfrfAxisUnknown{%
+           \unexpanded\expandafter{\amfrfAxisUnknown},%
+           \pgfkeyscurrentname={\unexpanded\expandafter{\pgfkeyscurrentvalue}}}}%
+    \fi
+  }
+}
+
+% --- amPlotSystem options ---
+% amFRF semantic keys: name, style, legend entry, samples, marker.
+% Everything else is forwarded to \addplot.
+\def\amfrfPlotName{}
+\def\amfrfPlotStyle{}
+\def\amfrfPlotLegendentry{}
+\def\amfrfPlotSamples{}
+\def\amfrfPlotMarker{}
+\def\amfrfPlotUnknown{}
+\pgfkeys{
+  /amfrf/plot/.is family,
+  /amfrf/plot,
+  name/.code={\def\amfrfPlotName{#1}},
+  style/.code={\def\amfrfPlotStyle{#1}},
+  legend entry/.code={\def\amfrfPlotLegendentry{#1}},
+  samples/.code={\def\amfrfPlotSamples{#1}},
+  marker/.code={\def\amfrfPlotMarker{#1}},
+  .unknown/.code={%
+    \ifx\pgfkeyscurrentvalue\pgfkeysnovalue
+      \amfrfIfEmpty\amfrfPlotUnknown
+        {\edef\amfrfPlotUnknown{\pgfkeyscurrentname}}%
+        {\edef\amfrfPlotUnknown{%
+           \unexpanded\expandafter{\amfrfPlotUnknown},\pgfkeyscurrentname}}%
+    \else
+      \amfrfIfEmpty\amfrfPlotUnknown
+        {\edef\amfrfPlotUnknown{%
+           \pgfkeyscurrentname={\unexpanded\expandafter{\pgfkeyscurrentvalue}}}}%
+        {\edef\amfrfPlotUnknown{%
+           \unexpanded\expandafter{\amfrfPlotUnknown},%
+           \pgfkeyscurrentname={\unexpanded\expandafter{\pgfkeyscurrentvalue}}}}%
+    \fi
+  }
+}
+
+\ExplSyntaxOn
+
+% ============================================================
+% Internal variables
+% ============================================================
+
+% Frequency response computation
+\fp_new:N  \l__amfrf_Re_fp
+\fp_new:N  \l__amfrf_Im_fp
+\fp_new:N  \l__amfrf_a_fp
+\fp_new:N  \l__amfrf_b_fp
+\fp_new:N  \l__amfrf_c_fp
+\fp_new:N  \l__amfrf_d_fp
+\fp_new:N  \l__amfrf_den_fp
+\fp_new:N  \l__amfrf_newRe_fp
+\fp_new:N  \l__amfrf_newIm_fp
+\fp_new:N  \l__amfrf_omega_fp
+\fp_new:N  \l__amfrf_mag_fp
+\fp_new:N  \l__amfrf_phase_fp
+\fp_new:N  \l__amfrf_phase_raw_fp
+\fp_new:N  \l__amfrf_phase_prev_fp
+\fp_new:N  \l__amfrf_delta_fp
+\fp_new:N  \l__amfrf_logmin_fp
+\fp_new:N  \l__amfrf_logmax_fp
+\fp_new:N  \l__amfrf_logstep_fp
+
+% Block parameters
+\fp_new:N  \l__amfrf_gain_K_fp
+\fp_new:N  \l__amfrf_firstorder_K_fp
+\fp_new:N  \l__amfrf_firstorder_tau_fp
+
+\int_new:N \l__amfrf_axis_samples_int
+
+\tl_new:N  \l__amfrf_system_name_tl
+\tl_new:N  \l__amfrf_firstorder_type_tl
+\tl_new:N  \l__amfrf_plot_name_tl
+\tl_new:N  \l__amfrf_plot_style_tl
+\tl_new:N  \l__amfrf_plot_legend_tl
+\tl_new:N  \l__amfrf_plot_unknown_keys_tl
+\tl_new:N  \l__amfrf_plot_options_tl
+\tl_new:N  \l__amfrf_plot_marker_tl
+\tl_new:N  \l__amfrf_gain_coords_tl
+\tl_new:N  \l__amfrf_phase_coords_tl
+\tl_new:N  \l__amfrf_axis_known_keys_tl
+\tl_new:N  \l__amfrf_axis_unknown_keys_tl
+
+\tl_new:N  \g__amfrf_current_axis_tl
+\bool_new:N \g__amfrf_inside_bode_bool
+\bool_new:N \g__amfrf_has_phase_bool
+\int_new:N \g__amfrf_axis_index_int
+\fp_new:N  \g__amfrf_bode_xmin_fp
+\fp_new:N  \g__amfrf_bode_xmax_fp
+\int_new:N \g__amfrf_bode_samples_int
+\dim_new:N \l__amfrf_axis_sep_dim
+\dim_new:N \l__amfrf_axis_width_dim
+\dim_new:N \l__amfrf_axis_height_dim
+\dim_new:N \l__amfrf_bode_width_dim
+\dim_new:N \l__amfrf_left_padding_dim
+\dim_new:N \l__amfrf_axis_pos_dim
+\fp_new:N  \l__amfrf_axis_pos_fp
+\tl_new:N  \l__amfrf_axis_pos_tl
+\tl_new:N  \l__amfrf_axis_ytick_dist_tl
+\tl_new:N  \l__amfrf_axis_xtick_dist_tl
+\tl_new:N  \l__amfrf_plot_samples_tl
+\tl_new:N  \l__amfrf_axis_limits_tl
+\tl_new:N  \l__amfrf_axis_allopts_tl
+
+% ============================================================
+% Keys
+% ============================================================
+
+\keys_define:nn { amfrf / system }
+  {
+    name .tl_set:N = \l__amfrf_system_name_tl,
+    name .initial:n = H,
+  }
+
+\keys_define:nn { amfrf / gain }
+  {
+    K .fp_set:N = \l__amfrf_gain_K_fp,
+    K .initial:n = 1,
+  }
+
+\keys_define:nn { amfrf / firstorder }
+  {
+    K .fp_set:N = \l__amfrf_firstorder_K_fp,
+    K .initial:n = 1,
+    tau .fp_set:N = \l__amfrf_firstorder_tau_fp,
+    tau .initial:n = 1,
+    type .choice:,
+    type / pole .code:n = { \tl_set:Nn \l__amfrf_firstorder_type_tl { pole } },
+    type / zero .code:n = { \tl_set:Nn \l__amfrf_firstorder_type_tl { zero } },
+    type .initial:n = pole,
+  }
+
+\keys_define:nn { amfrf / axis }
+  {
+    xmin .fp_set:N = \l__amfrf_axis_xmin_fp,
+    xmin .initial:n = 0.01,
+    xmax .fp_set:N = \l__amfrf_axis_xmax_fp,
+    xmax .initial:n = 100,
+    % ymin and ymax are NOT consumed by amFRF; they must be forwarded to
+    % PGFPlots directly via the unknown-key path.
+    samples .int_set:N = \l__amfrf_axis_samples_int,
+    samples .initial:n = 100,
+    axis~sep .dim_set:N = \l__amfrf_axis_sep_dim,
+    axis~sep .initial:n = 1cm,
+    y~distance .code:n = { \tl_set:Nn \l__amfrf_axis_ytick_dist_tl { ytick~distance = #1 } },
+    x~distance .code:n = { \tl_set:Nn \l__amfrf_axis_xtick_dist_tl { xtick~distance = #1 } },
+    unknown .code:n = { },
+  }
+
+% -----------------------------------------------------------
+% Option parsers (plot and axis)
+% -----------------------------------------------------------
+
+% Plot option parser: delegates to the /amfrf/plot pgfkeys family.
+% pgfkeys operates with standard catcodes so "legend entry" (with space)
+% and other multi-word key names are recognised correctly.
+\cs_new_protected:Nn \__amfrf_parse_plot_options:n
+  {
+    % Reset plain-macro accumulators.
+    \def\amfrfPlotName{}
+    \def\amfrfPlotStyle{}
+    \def\amfrfPlotLegendentry{}
+    \def\amfrfPlotSamples{}
+    \def\amfrfPlotMarker{}
+    \def\amfrfPlotUnknown{}
+    % Run pgfkeys with normal catcodes (same rationale as
+    % __amfrf_parse_axis_options:n above: \scantokens restores spaces
+    % to catcode 10 so "legend entry", "forget plot" etc. are intact).
+    \ExplSyntaxOff
+    \scantokens { \pgfkeys { /amfrf/plot/.cd, #1 } }
+    % Transfer results to expl3 variables.
+    % Scalar keys (name, style, samples, marker) are safe to expand.
+    \tl_set:Nx \l__amfrf_plot_name_tl     { \amfrfPlotName }
+    \tl_set:Nx \l__amfrf_plot_style_tl    { \amfrfPlotStyle }
+    \tl_set:Nx \l__amfrf_plot_samples_tl  { \amfrfPlotSamples }
+    \tl_set:Nx \l__amfrf_plot_marker_tl   { \amfrfPlotMarker }
+    % Legend and unknown keys may contain arbitrary tokens (math, font
+    % commands).  Expand the macro once and embed the tokens directly
+    % (via \exp_not:o) so they are never re-expanded later.
+    \tl_set:Nx \l__amfrf_plot_legend_tl
+      { \exp_not:o { \amfrfPlotLegendentry } }
+    \tl_set:Nx \l__amfrf_plot_unknown_keys_tl
+      { \exp_not:o { \amfrfPlotUnknown } }
+  }
+
+% Axis option parser: delegates to the /amfrf/axis pgfkeys family.
+% pgfkeys operates with standard catcodes so multi-word PGFPlots key
+% names (e.g. "ylabel style", "every axis plot") are preserved intact.
+% After parsing, the results are transferred to the expl3 variables.
+\cs_new_protected:Nn \__amfrf_parse_axis_options:n
+  {
+    % Reset the plain-macro accumulators used by the pgfkeys family.
+    \def\amfrfAxisXmin{}
+    \def\amfrfAxisXmax{}
+    \def\amfrfAxisSamples{}
+    \def\amfrfAxisAxissep{}
+    \def\amfrfAxisYdistance{}
+    \def\amfrfAxisXdistance{}
+    \def\amfrfAxisUnknown{}
+    % Run pgfkeys with normal catcodes so multi-word key names
+    % (e.g. "ylabel style", "every axis plot", "legend pos") that
+    % contain spaces are preserved intact.  We use \scantokens to
+    % re-tokenise the already-read argument #1 under ExplSyntaxOff
+    % catcodes, which restores spaces to catcode 10 and ~ to catcode 13.
+    % \scantokens inserts an implicit \endinput at the end of its
+    % argument, so a trailing space is harmless.
+    \ExplSyntaxOff
+    \scantokens { \pgfkeys { /amfrf/axis/.cd, #1 } }
+    % --- Transfer results to expl3 variables ---
+    % xmin / xmax (only if provided)
+    \tl_if_empty:NF \amfrfAxisXmin
+      { \fp_set:Nn \l__amfrf_axis_xmin_fp { \amfrfAxisXmin } }
+    \tl_if_empty:NF \amfrfAxisXmax
+      { \fp_set:Nn \l__amfrf_axis_xmax_fp { \amfrfAxisXmax } }
+    % samples
+    \tl_if_empty:NF \amfrfAxisSamples
+      { \int_set:Nn \l__amfrf_axis_samples_int { \amfrfAxisSamples } }
+    % axis sep
+    \tl_if_empty:NF \amfrfAxisAxissep
+      { \dim_set:Nn \l__amfrf_axis_sep_dim { \amfrfAxisAxissep } }
+    % y distance / x distance aliases
+    \tl_if_empty:NF \amfrfAxisYdistance
+      { \tl_set:Nn \l__amfrf_axis_ytick_dist_tl
+          { ytick~distance = \amfrfAxisYdistance } }
+    \tl_if_empty:NF \amfrfAxisXdistance
+      { \tl_set:Nn \l__amfrf_axis_xtick_dist_tl
+          { xtick~distance = \amfrfAxisXdistance } }
+    % unknown keys -> forwarded to PGFPlots via \amfrfAxisUnknown.
+    % We must NOT expand the content here (it may contain font macros
+    % like \small that must not be expanded until PGFPlots processes them).
+    % Store as a token list whose sole content is a reference to the macro.
+    \tl_set:Nn \l__amfrf_axis_unknown_keys_tl { \amfrfAxisUnknown }
+  }
+
+% ============================================================
+% System storage and block evaluation
+% ============================================================
+
+\cs_new:Nn \__amfrf_system_seq_name:n
+  { g__amfrf_system_ \tl_to_str:n { #1 } _seq }
+
+\cs_generate_variant:Nn \__amfrf_system_seq_name:n { V }
+
+% Gain block: H = K
+\cs_new_protected:Nn \__amfrf_block_gain:n
+  {
+    \fp_set:Nn \l__amfrf_Re_fp { \l__amfrf_Re_fp * #1 }
+    \fp_set:Nn \l__amfrf_Im_fp { \l__amfrf_Im_fp * #1 }
+  }
+
+% First-order block:
+%   pole: H = K / ( 1 + j omega tau )
+%   zero: H = K * ( 1 + j omega tau )
+\cs_new_protected:Nn \__amfrf_block_firstorder:nnn
+  {
+    \str_case:nn { #3 }
+      {
+        { pole }
+          {
+            \fp_set:Nn \l__amfrf_a_fp { 1 }
+            \fp_set:Nn \l__amfrf_b_fp { \l__amfrf_omega_fp * #2 }
+            \fp_set:Nn \l__amfrf_den_fp
+              { \l__amfrf_a_fp^2 + \l__amfrf_b_fp^2 }
+            \fp_set:Nn \l__amfrf_newRe_fp
+              { #1 * \l__amfrf_a_fp / \l__amfrf_den_fp }
+            \fp_set:Nn \l__amfrf_newIm_fp
+              { #1 * (-\l__amfrf_b_fp) / \l__amfrf_den_fp }
+          }
+        { zero }
+          {
+            \fp_set:Nn \l__amfrf_newRe_fp { #1 }
+            \fp_set:Nn \l__amfrf_newIm_fp
+              { #1 * \l__amfrf_omega_fp * #2 }
+          }
+      }
+    % Multiply current response by this block's response
+    \fp_set:Nn \l__amfrf_c_fp
+      {
+        \l__amfrf_Re_fp * \l__amfrf_newRe_fp
+        - \l__amfrf_Im_fp * \l__amfrf_newIm_fp
+      }
+    \fp_set:Nn \l__amfrf_d_fp
+      {
+        \l__amfrf_Re_fp * \l__amfrf_newIm_fp
+        + \l__amfrf_Im_fp * \l__amfrf_newRe_fp
+      }
+    \fp_set_eq:NN \l__amfrf_Re_fp \l__amfrf_c_fp
+    \fp_set_eq:NN \l__amfrf_Im_fp \l__amfrf_d_fp
+  }
+
+% ============================================================
+% User-level system and block commands
+% ============================================================
+
+\NewDocumentCommand \amSystem { O{} m }
+  {
+    \group_begin:
+    \keys_set:nn { amfrf / system } { #1 }
+    \seq_gclear:c { \__amfrf_system_seq_name:V \l__amfrf_system_name_tl }
+    #2
+    \group_end:
+  }
+
+\NewDocumentCommand \amGain { O{} }
+  {
+    \group_begin:
+    \keys_set:nn { amfrf / gain } { #1 }
+    \seq_gput_right:cx
+      { \__amfrf_system_seq_name:V \l__amfrf_system_name_tl }
+      { \__amfrf_block_gain:n { \fp_use:N \l__amfrf_gain_K_fp } }
+    \group_end:
+  }
+
+\NewDocumentCommand \amFirstOrder { O{} }
+  {
+    \group_begin:
+    \keys_set:nn { amfrf / firstorder } { #1 }
+    \seq_gput_right:cx
+      { \__amfrf_system_seq_name:V \l__amfrf_system_name_tl }
+      {
+        \__amfrf_block_firstorder:nnn
+          { \fp_use:N \l__amfrf_firstorder_K_fp }
+          { \fp_use:N \l__amfrf_firstorder_tau_fp }
+          { \tl_use:N \l__amfrf_firstorder_type_tl }
+      }
+    \group_end:
+  }
+
+% ============================================================
+% Frequency response engine: exact numerical computation
+% ============================================================
+
+\cs_new_protected:Nn \__amfrf_compute_coords:n
+  {
+    \tl_clear:N \l__amfrf_gain_coords_tl
+    \tl_clear:N \l__amfrf_phase_coords_tl
+    \fp_set:Nn \l__amfrf_phase_prev_fp { 0 }
+
+    \fp_set:Nn \l__amfrf_logmin_fp { ln ( \l__amfrf_axis_xmin_fp ) / ln ( 10 ) }
+    \fp_set:Nn \l__amfrf_logmax_fp { ln ( \l__amfrf_axis_xmax_fp ) / ln ( 10 ) }
+    \fp_set:Nn \l__amfrf_logstep_fp
+      {
+        ( \l__amfrf_logmax_fp - \l__amfrf_logmin_fp )
+        / \l__amfrf_axis_samples_int
+      }
+
+    \int_step_inline:nnn { 0 } { \l__amfrf_axis_samples_int }
+      {
+        \fp_set:Nn \l__amfrf_omega_fp
+          { 10^( \l__amfrf_logmin_fp + ##1 * \l__amfrf_logstep_fp ) }
+
+        \fp_set:Nn \l__amfrf_Re_fp { 1 }
+        \fp_set:Nn \l__amfrf_Im_fp { 0 }
+
+        \seq_map_inline:cn
+          { \__amfrf_system_seq_name:n { #1 } }
+          { ####1 }
+
+        \fp_set:Nn \l__amfrf_mag_fp
+          { 10 * ln ( \l__amfrf_Re_fp^2 + \l__amfrf_Im_fp^2 ) / ln ( 10 ) }
+        \fp_set:Nn \l__amfrf_phase_raw_fp
+          { atand ( \l__amfrf_Im_fp , \l__amfrf_Re_fp ) }
+
+        \int_compare:nNnTF { ##1 } = { 0 }
+          { \fp_set_eq:NN \l__amfrf_phase_fp \l__amfrf_phase_raw_fp }
+          {
+            \fp_set:Nn \l__amfrf_delta_fp
+              { \l__amfrf_phase_raw_fp - \l__amfrf_phase_prev_fp }
+            \fp_compare:nNnT \l__amfrf_delta_fp > { 180 }
+              { \fp_set:Nn \l__amfrf_delta_fp { \l__amfrf_delta_fp - 360 } }
+            \fp_compare:nNnT \l__amfrf_delta_fp < { -180 }
+              { \fp_set:Nn \l__amfrf_delta_fp { \l__amfrf_delta_fp + 360 } }
+            \fp_set:Nn \l__amfrf_phase_fp
+              { \l__amfrf_phase_prev_fp + \l__amfrf_delta_fp }
+          }
+        \fp_set_eq:NN \l__amfrf_phase_prev_fp \l__amfrf_phase_fp
+
+        \tl_put_right:Nx \l__amfrf_gain_coords_tl
+          { ( \fp_use:N \l__amfrf_omega_fp , \fp_use:N \l__amfrf_mag_fp ) }
+        \tl_put_right:Nx \l__amfrf_phase_coords_tl
+          { ( \fp_use:N \l__amfrf_omega_fp , \fp_use:N \l__amfrf_phase_fp ) }
+      }
+  }
+
+\cs_generate_variant:Nn \__amfrf_compute_coords:n { V }
+
+% ============================================================
+% Plotting command
+% ============================================================
+
+\cs_new_protected:Nn \__amfrf_do_addplot:N
+  {
+    \tl_clear:N \l__amfrf_plot_options_tl
+    \tl_if_empty:NF \l__amfrf_plot_style_tl
+      {
+        \tl_put_right:Nx \l__amfrf_plot_options_tl
+          { \tl_use:N \l__amfrf_plot_style_tl }
+      }
+    % Append unknown plot keys directly (no style-name indirection).
+    % Using \tl_put_right:NV copies the token content of
+    % \l__amfrf_plot_unknown_keys_tl without any re-expansion, so fragile
+    % commands such as \small or \itshape survive intact.
+    % (The previous approach defined a temporary /pgfplots/ style and passed
+    % only its name to \addplot, but PGFPlots defers \addplot key lookup to
+    % after the enclosing \group_begin:...\group_end: has closed, by which
+    % time the locally-defined style is gone — causing the
+    % "unknown key /tikz/amfrfPlotUnknown" error.)
+    \tl_if_empty:NF \l__amfrf_plot_unknown_keys_tl
+      {
+        \tl_if_empty:NF \l__amfrf_plot_options_tl
+          { \tl_put_right:Nn \l__amfrf_plot_options_tl { , } }
+        \tl_put_right:NV \l__amfrf_plot_options_tl \l__amfrf_plot_unknown_keys_tl
+      }
+    \tl_if_empty:NF \l__amfrf_plot_marker_tl
+      {
+        \tl_if_empty:NF \l__amfrf_plot_options_tl
+          { \tl_put_right:Nn \l__amfrf_plot_options_tl { , } }
+        \tl_put_right:Nx \l__amfrf_plot_options_tl
+          { mark = \tl_use:N \l__amfrf_plot_marker_tl }
+      }
+    % \exp_not:V protects the options token list from re-expansion inside
+    % \use:x (which is \edef-like): fragile tokens such as \small or
+    % \itshape are inserted literally into \addplot[...] without triggering
+    % an input-stack overflow.
+    \use:x
+      {
+        \exp_not:N \addplot
+          [ \exp_not:V \l__amfrf_plot_options_tl ]
+          coordinates { \tl_use:N #1 } ;
+      }
+    % \l__amfrf_plot_legend_tl now holds the actual legend tokens directly
+    % (expanded once from \amfrfPlotLegendentry in the parser above).
+    \tl_if_empty:NF \l__amfrf_plot_legend_tl
+      { \exp_args:NV \addlegendentry \l__amfrf_plot_legend_tl }
+  }
+
+\cs_new_protected:Nn \__amfrf_plot_system:n
+  {
+    \group_begin:
+    % Reset storage so successive calls do not inherit values.
+    \tl_clear:N \l__amfrf_plot_name_tl
+    \tl_clear:N \l__amfrf_plot_style_tl
+    \tl_clear:N \l__amfrf_plot_legend_tl
+    \tl_clear:N \l__amfrf_plot_samples_tl
+    \tl_clear:N \l__amfrf_plot_marker_tl
+    \__amfrf_parse_plot_options:n { #1 }
+    \tl_if_empty:NT \l__amfrf_plot_name_tl
+      { \tl_set:Nn \l__amfrf_plot_name_tl { H } }
+    \tl_if_empty:NF \l__amfrf_plot_samples_tl
+      { \int_set:Nn \l__amfrf_axis_samples_int { \l__amfrf_plot_samples_tl } }
+    \__amfrf_compute_coords:V \l__amfrf_plot_name_tl
+    \tl_if_eq:NnTF \g__amfrf_current_axis_tl { gain }
+      { \__amfrf_do_addplot:N \l__amfrf_gain_coords_tl }
+      { \__amfrf_do_addplot:N \l__amfrf_phase_coords_tl }
+    \group_end:
+  }
+
+% ============================================================
+% Environments
+% ============================================================
+
+% Low-level helper: opens a PGFPlots axis with the options supplied as #1.
+% Defined in ExplSyntaxOff so that \begin{axis}[#1] is tokenised with
+% normal catcodes; this means PGFPlots key names that contain spaces
+% (e.g. "scale only axis", "ylabel style") are preserved correctly.
+% The axis body also runs in ExplSyntaxOff, so user commands inside it
+% (\amPlotSystem etc.) read their arguments with normal catcodes — in
+% particular, "legend entry" is not collapsed to "legendentry".
+\ExplSyntaxOff
+\long\def\amfrfOpenAxis#1{\begin{axis}[#1]\ExplSyntaxOff}
+\ExplSyntaxOn
+
+% When inside amBode, each amAxis is placed on a new row with aligned left
+% edges so that the grids of gain and phase axes are aligned.
+\cs_new_protected:Nn \__amfrf_start_axis:nnn
+  {
+    \tl_gset:Nn \g__amfrf_current_axis_tl { #1 }
+    \str_case:nn { #1 }
+      {
+        { gain }  { \tl_set:Nn \l__amfrf_axis_ytick_dist_tl { ytick~distance = 20 } }
+        { phase } { \tl_set:Nn \l__amfrf_axis_ytick_dist_tl { ytick~distance = 45 } }
+      }
+    \tl_clear:N \l__amfrf_axis_xtick_dist_tl
+    \bool_if:NTF \g__amfrf_inside_bode_bool
+      {
+        \fp_set_eq:NN \l__amfrf_axis_xmin_fp \g__amfrf_bode_xmin_fp
+        \fp_set_eq:NN \l__amfrf_axis_xmax_fp \g__amfrf_bode_xmax_fp
+        \int_set_eq:NN \l__amfrf_axis_samples_int \g__amfrf_bode_samples_int
+      }
+      {
+        \fp_set:Nn \l__amfrf_axis_xmin_fp { 0.01 }
+        \fp_set:Nn \l__amfrf_axis_xmax_fp { 100 }
+        \int_set:Nn \l__amfrf_axis_samples_int { 100 }
+      }
+    \__amfrf_parse_axis_options:n { #3 }
+    % After parsing, the scalar axis variables (xmin, xmax, sep, tick
+    % distances) have been updated.  Build the position tl and limits tl
+    % for use in the option assembly below.
+    \tl_set:Nx \l__amfrf_axis_limits_tl
+      { xmin=\fp_use:N \l__amfrf_axis_xmin_fp, xmax=\fp_use:N \l__amfrf_axis_xmax_fp }
+    \bool_if:NTF \g__amfrf_inside_bode_bool
+      {
+        \int_gincr:N \g__amfrf_axis_index_int
+        \dim_set:Nn \l__amfrf_axis_pos_dim
+          { \l__amfrf_axis_height_dim + \l__amfrf_axis_sep_dim }
+        \fp_set:Nn \l__amfrf_axis_pos_fp
+          { -\g__amfrf_axis_index_int * \dim_to_decimal_in_unit:nn { \l__amfrf_axis_pos_dim } { 1cm } }
+        % Build the position string as a tl (all tokens already expanded
+        % by :Nx — \amfrfBodeLeftpadding becomes its dim value).
+        \tl_set:Nx \l__amfrf_axis_pos_tl
+          { at={(\amfrfBodeLeftpadding,\fp_use:N \l__amfrf_axis_pos_fp cm)},anchor=north~west }
+      }
+      { \tl_clear:N \l__amfrf_axis_pos_tl }
+    % If unknown keys were forwarded, define a temporary PGFPlots style
+    % (/pgfplots/amfrf@axis@unknown) that contains them.  Passing only the
+    % style name avoids the input-stack overflow that occurs when a macro
+    % containing fragile commands (e.g. \small, \itshape) is inserted
+    % directly into the optional argument of \begin{axis}.
+    \amfrfIfEmpty\amfrfAxisUnknown
+      { \tl_clear:N \l__amfrf_axis_unknown_keys_tl }
+      {
+        \amfrfDefinePgfplotsStyle{amfrfAxisUnknown}{\amfrfAxisUnknown}
+        \tl_set:Nn \l__amfrf_axis_unknown_keys_tl { amfrfAxisUnknown }
+      }
+    % Assemble all axis options:
+    %  - #2: static per-axis options (xmode, ylabel, scale only axis …)
+    %  - position tl (bode mode only)
+    %  - limits, tick distances
+    %  - the temporary style name that carries the unknown PGFPlots keys
+    % \exp_not:n protects #2 (may contain \unit{}, \degree etc.)
+    \tl_set:Nx \l__amfrf_axis_allopts_tl
+      {
+        \exp_not:n { #2 }
+        \tl_if_empty:NF \l__amfrf_axis_pos_tl
+          { , \tl_use:N \l__amfrf_axis_pos_tl }
+        , \tl_use:N \l__amfrf_axis_limits_tl
+        \tl_if_empty:NF \l__amfrf_axis_ytick_dist_tl
+          { , \tl_use:N \l__amfrf_axis_ytick_dist_tl }
+        \tl_if_empty:NF \l__amfrf_axis_xtick_dist_tl
+          { , \tl_use:N \l__amfrf_axis_xtick_dist_tl }
+        \tl_if_empty:NF \l__amfrf_axis_unknown_keys_tl
+          { , \tl_use:N \l__amfrf_axis_unknown_keys_tl }
+      }
+    % Pass the assembled option tl directly to \amfrfOpenAxis via
+    % \exp_args:NV so that \begin{axis}[OPTIONS] is called with normal
+    % catcodes (ExplSyntaxOff inside \amfrfOpenAxis).  The axis body also
+    % runs in ExplSyntaxOff so \amPlotSystem etc. work correctly.
+    \exp_args:NV \amfrfOpenAxis \l__amfrf_axis_allopts_tl
+  }
+
+\cs_new_protected:Nn \__amfrf_end_axis:
+  { \end{axis} }
+
+% Internal begin/end hooks for the public environments.  They are
+% defined in ExplSyntaxOn and use only expl3 identifiers; the public
+% xparse definitions (below) call them via plain-named wrappers.
+\cs_new_protected:Nn \__amfrf_begin_amAxis:n
+  {
+    \__amfrf_start_axis:nnn
+      { gain }
+      { xmode=log, grid=both }
+      { #1 }
+  }
+
+\cs_new_protected:Nn \__amfrf_begin_amGainAxis:n
+  {
+    \bool_gset_false:N \g__amfrf_has_phase_bool
+    \__amfrf_start_axis:nnn
+      { gain }
+      { xmode=log, grid=both, ylabel={Gain~(\unit{\decibel})}, scale~only~axis, width=\amfrfBodeAxiswidth, height=\amfrfBodeHeightaxis }
+      { #1 }
+  }
+
+\cs_new_protected:Nn \__amfrf_begin_amPhaseAxis:n
+  {
+    \bool_gset_true:N \g__amfrf_has_phase_bool
+    \__amfrf_start_axis:nnn
+      { phase }
+      { xmode=log, grid=both, ylabel={Phase~(\unit{\degree})}, xlabel=\amfrfBodeXlabel, scale~only~axis, width=\amfrfBodeAxiswidth, height=\amfrfBodeHeightaxis }
+      { #1 }
+  }
+
+\cs_new_protected:Nn \__amfrf_begin_amBode:n
+  {
+    \def\amfrfBodeUnknown{}
+    \ExplSyntaxOff
+    \pgfkeys { /amfrf/bode/.cd , #1 }
+    \ExplSyntaxOn
+    \fp_gset:Nn \g__amfrf_bode_xmin_fp { \amfrfBodeXmin }
+    \fp_gset:Nn \g__amfrf_bode_xmax_fp { \amfrfBodeXmax }
+    \int_gset:Nn \g__amfrf_bode_samples_int { \amfrfBodeSamples }
+    \dim_set:Nn \l__amfrf_axis_height_dim { \amfrfBodeHeightaxis }
+    \dim_set:Nn \l__amfrf_bode_width_dim { \amfrfBodeWidth }
+    \dim_set:Nn \l__amfrf_left_padding_dim { \amfrfBodeLeftpadding }
+    \dim_compare:nNnT { \l__amfrf_left_padding_dim } > { \l__amfrf_bode_width_dim }
+      { \dim_set:Nn \l__amfrf_left_padding_dim { 0.3 \l__amfrf_bode_width_dim } }
+    \dim_set:Nn \l__amfrf_axis_width_dim { \l__amfrf_bode_width_dim - \l__amfrf_left_padding_dim }
+    \edef\amfrfBodeAxiswidth { \dim_use:N \l__amfrf_axis_width_dim }
+    \bool_gset_false:N \g__amfrf_has_phase_bool
+    \bool_gset_true:N \g__amfrf_inside_bode_bool
+    \int_gset:Nn \g__amfrf_axis_index_int { -1 }
+    \amfrfIfEmpty\amfrfBodeUnknown
+      { \def\amfrfBodeUnknownstyle{} }
+      {
+        \amfrfDefineTikzStyle{amfrfBodeUnknown}{\amfrfBodeUnknown}
+        \def\amfrfBodeUnknownstyle{amfrfBodeUnknown}
+      }
+    \ExplSyntaxOff
+    \begin{tikzpicture}[\amfrfBodeUnknownstyle]
+  }
+
+\cs_new_protected:Nn \__amfrf_end_amBode:
+  {
+    \bool_if:NF \g__amfrf_has_phase_bool
+      {
+        \node [ anchor=north, yshift=-3pt,
+                at=(current~axis.outer~south) ]
+          { \amfrfBodeXlabel } ;
+      }
+    \end{tikzpicture}
+    \bool_gset_false:N \g__amfrf_inside_bode_bool
+  }
+
+% ============================================================
+% Public document-level commands and environments.
+%
+% The internal expl3 functions have names containing _ and :, which are
+% not valid in ExplSyntaxOff.  We therefore define plain-named wrappers
+% in ExplSyntaxOn; their bodies call the real expl3 functions.  Then the
+% public xparse definitions are made in ExplSyntaxOff so that optional
+% arguments are read with standard catcodes: spaces remain real spaces,
+% ~ keeps its normal meaning, and key names containing spaces such as
+% "ylabel style", "legend entry", "every axis plot" are not collapsed.
+% ============================================================
+
+% Wrappers with plain names (no underscore) so they are valid in
+% ExplSyntaxOff.  Their bodies are tokenised in ExplSyntaxOn, so the
+% internal expl3 identifiers resolve correctly.
+\cs_new_protected:Npn \amfrfBodeSetup #1 { \__amfrf_parse_axis_options:n { #1 } }
+\cs_new_protected:Npn \amfrfPlotSystem #1 { \__amfrf_plot_system:n { #1 } }
+\cs_new_protected:Npn \amfrfBeginAmAxis #1 { \__amfrf_begin_amAxis:n { #1 } }
+\cs_new_protected:Npn \amfrfEndAmAxis { \__amfrf_end_axis: }
+\cs_new_protected:Npn \amfrfBeginAmGainAxis #1 { \__amfrf_begin_amGainAxis:n { #1 } }
+\cs_new_protected:Npn \amfrfEndAmGainAxis { \__amfrf_end_axis: }
+\cs_new_protected:Npn \amfrfBeginAmPhaseAxis #1 { \__amfrf_begin_amPhaseAxis:n { #1 } }
+\cs_new_protected:Npn \amfrfEndAmPhaseAxis { \__amfrf_end_axis: }
+\cs_new_protected:Npn \amfrfBeginAmBode #1 { \__amfrf_begin_amBode:n { #1 } }
+\cs_new_protected:Npn \amfrfEndAmBode { \__amfrf_end_amBode: }
+
+\ExplSyntaxOff
+
+\NewDocumentCommand \amBodeSetup { m }
+  { \amfrfBodeSetup { #1 } }
+
+\NewDocumentCommand \amPlotSystem { O{} }
+  { \amfrfPlotSystem { #1 } }
+
+\NewDocumentEnvironment { amAxis } { O{} }
+  { \amfrfBeginAmAxis { #1 } }
+  { \amfrfEndAmAxis }
+
+\NewDocumentEnvironment { amGainAxis } { O{} }
+  { \amfrfBeginAmGainAxis { #1 } }
+  { \amfrfEndAmGainAxis }
+
+\NewDocumentEnvironment { amPhaseAxis } { O{} }
+  { \amfrfBeginAmPhaseAxis { #1 } }
+  { \amfrfEndAmPhaseAxis }
+
+\NewDocumentEnvironment { amBode } { O{} }
+  { \amfrfBeginAmBode { #1 } }
+  { \amfrfEndAmBode }
+
+\ExplSyntaxOff

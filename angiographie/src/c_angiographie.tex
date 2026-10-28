@@ -1,0 +1,412 @@
+% Content for c_{base_folder}.tex
+
+% Tous les diagrammes amFRF de ce document utilisent la largeur de la
+% page et la même hauteur d'axe (identique à \hauteur=6cm utilisé par
+% les anciens tracés amBodegraph dans tout ce TD).
+\def\hauteur{6}
+\amBodeSetup{width=\linewidth, height axis=\hauteur cm}
+
+\section{Présentation}
+
+L'angiographie est une technique d'imagerie médicale permettant de prévenir les ruptures d'anévrisme en facilitant l'intervention chirurgicale. 
+Pour obtenir des images de qualité en un temps court lors de l'intervention, il est nécessaire de stabiliser rapidement la structure de l'appareil (fig.~\ref{fig:angiographieAppareil}) suite à un déplacement et une demande d'arrêt du mouvement suivant un axe (fig.~\ref{fig:angiographieAxes}).
+
+\begin{figure}[htb!]
+    \centering
+    \begin{subfigure}[htb!]{0.45\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{./images/angiographie.png}
+        \caption{Appareil d'angiographie}
+        \label{fig:angiographieAppareil}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[htb!]{0.4\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{./images/angiographieAxes.png}
+        \caption{Schéma des axes de l'angiographie}
+        \label{fig:angiographieAxes}
+    \end{subfigure}
+    \caption{Représentation du matériel d'angiographie}
+    \label{fig:angiographie}
+\end{figure}
+
+
+Pour cela un filtrage du signal de commande de déplacement en translation est nécessaire. On souhaite notamment filtrer les pulsations voisines de $\SI{30}{\radian\per\second}$ . 
+
+On donne la fonction de transfert du correcteur utilisé :
+
+\begin{equation*}
+    H(p)= \dfrac{\amCanoniqueInv{2}[][][z_2]}{\amCanoniqueInv{2}[][][z_1]} = H_1(p)H_2(p)
+\end{equation*}
+avec :
+\begin{align*}
+    H_1(p) &= \amCanonique{2}[1][][z_1] \\
+    H_2(p) &= \amCanoniqueInv{2}[][][z_2]
+\end{align*}
+
+On a $z_2=\num{0.15}$.
+
+
+
+\section{Travail demandé}
+
+
+\begin{amQuestion}[\Cbl]
+Tracer le diagramme de Bode réel et asymptotique de $H_1(p)$ pour $z_1= z_2$, puis $z_1=0.05$.
+\end{amQuestion}
+
+\tikzset{
+    mylines/.style={ultra
+    thick, red},
+    myasymp/.style={Bode
+    lines,blue},
+    semilog lines/.style={thin, gray},
+    semilog lines 2/.style={semilog lines,gray!50},
+    semilog label x/.style={black, below, font=\footnotesize},
+    semilog label y/.style={black, right, font=\footnotesize},
+    semilog label xUnit/.style={black, below, font=\footnotesize},
+    semilog label yUnit/.style={black, right, font=\footnotesize}
+}
+
+\def\hauteur{6}
+\def\largeur{15}
+\def\esparg{\hauteur cm - 1cm}
+\def\pulBas{0}
+\def\pulHaut{3}
+\def\dbbas{-60}
+\def\dbhaut{20}
+\def\argbas{-180}
+\def\arghaut{90}
+\def\pasGain{10}
+\def\pasArg{45}
+
+\begin{center}
+    \begin{tikzpicture}
+        \node (top) at (0, 0)
+        {
+        \begin{tikzpicture}[yscale=\hauteur/(\dbhaut-\dbbas), xscale=\largeur/(\pulHaut-\pulBas)]
+            \Unites{$\omega$ (\si{\radian\per\second})}{$A$ (\si{\decibel})}
+            \OrdBode{\pasGain}
+            \semilog{\pulBas}{\pulHaut}{\dbbas}{\dbhaut}  
+        \end{tikzpicture}
+        };
+        \node (bottom) at (0, -\esparg)
+        {
+        \begin{tikzpicture}[yscale=\hauteur/(\arghaut-\argbas), xscale=\largeur/(\pulHaut-\pulBas)]
+            \tikzset{semilog label y/.style={black, right, font=\footnotesize}} ;
+            \Unites{$\omega$ (\si{\radian\per\second})}{$\varphi$ (\si{\degree})}
+            \OrdBode{\pasArg}
+            \semilog{\pulBas}{\pulHaut}{\argbas}{\arghaut}
+        \end{tikzpicture}
+        };
+    \end{tikzpicture}
+\end{center}
+
+\medskip
+\noindent\textbf{Comparaison --- diagramme vierge \texttt{amFRF} :}
+\pgfmathsetmacro{\omegaBas}{10^\pulBas}
+\pgfmathsetmacro{\omegaHaut}{10^\pulHaut}
+\begin{center}
+\begin{amBode}[xmin=\omegaBas, xmax=\omegaHaut, samples=2]
+  \begin{amGainAxis}[ymin=\dbbas, ymax=\dbhaut, ytick distance=\pasGain]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=\argbas, ymax=\arghaut, ytick distance=\pasArg]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{center}
+
+
+
+
+
+\begin{amAnswer}[\Cbl]
+    \begin{center}
+        \begin{tikzpicture}
+            \node (top) at (0, 0)
+            {
+            \begin{tikzpicture}[yscale=\hauteur/(\dbhaut-\dbbas), xscale=\largeur/(\pulHaut-\pulBas)]
+                \Unites{$\omega$ (\si{\radian\per\second})}{$A$ (\si{\decibel})}
+                \OrdBode{\pasGain}
+                \semilog{\pulBas}{\pulHaut}{\dbbas}{\dbhaut}  
+                \BodeGraph[myasymp]{\pulBas:\pulHaut}{\SOAmpAsymp{1}{0.15}{30}}
+                \BodeGraph[mylines,samples=301]{\pulBas:\pulHaut}{\SOAmp{1}{0.15}{30}}
+                \BodeGraph[mylines,\amColorGreen,samples=301]{\pulBas:\pulHaut}{\SOAmp{1}{0.05}{30}}
+            \end{tikzpicture}
+            };
+            \node (bottom) at (0, -\esparg)
+            {
+            \begin{tikzpicture}[yscale=\hauteur/(\arghaut-\argbas), xscale=\largeur/(\pulHaut-\pulBas)]
+                \tikzset{semilog label y/.style={black, right, font=\footnotesize}} ;
+                \Unites{$\omega$ (\si{\radian\per\second})}{$\varphi$ (\si{\degree})}
+                \OrdBode{\pasArg}
+                \semilog{\pulBas}{\pulHaut}{\argbas}{\arghaut}
+                \BodeGraph[myasymp,samples=301]{\pulBas:\pulHaut}{\SOArgAsymp{1}{0.15}{30}}
+                \BodeGraph[mylines,samples=301]{\pulBas:\pulHaut}{\SOArg{1}{0.15}{30}}
+                \BodeGraph[mylines,\amColorGreen,samples=301]{\pulBas:\pulHaut}{\SOArg{1}{0.05}{30}}
+            \end{tikzpicture}
+            };
+        \end{tikzpicture}
+    \end{center}
+
+    \medskip
+    \noindent\textbf{Comparaison --- version \texttt{amFRF} :}
+    \pgfmathsetmacro{\omegaBas}{10^\pulBas}
+    \pgfmathsetmacro{\omegaHaut}{10^\pulHaut}
+    \begin{center}
+    \amSystem[name=H1a]{
+      \amSecondOrder[type=pole, K=1, omega=30, xi=0.15]
+    }
+    \amSystem[name=H1b]{
+      \amSecondOrder[type=pole, K=1, omega=30, xi=0.05]
+    }
+    \begin{amBode}[xmin=\omegaBas, xmax=\omegaHaut, samples=300]
+      \begin{amGainAxis}[ymin=\dbbas, ymax=\dbhaut, ytick distance=\pasGain]
+        \amPlotSystem[name=H1a, blue, thick, mode=asymptotic,
+          asymptotic legend=true, legend entry={asymptotique}]
+        \amPlotSystem[name=H1a, red, thick, legend entry={$z_1=\num{0.15}$}]
+        \amPlotSystem[name=H1b, \amColorGreen, thick, legend entry={$z_1=\num{0.05}$}]
+      \end{amGainAxis}
+      \begin{amPhaseAxis}[ymin=\argbas, ymax=\arghaut, ytick distance=\pasArg]
+        \amPlotSystem[name=H1a, blue, thick, mode=asymptotic]
+        \amPlotSystem[name=H1a, red, thick]
+        \amPlotSystem[name=H1b, \amColorGreen, thick]
+      \end{amPhaseAxis}
+    \end{amBode}
+    \end{center}
+\end{amAnswer}
+
+
+
+
+
+\begin{amQuestion}[\Cbl]
+    Même question pour $H_2(p)$.
+\end{amQuestion}
+
+\def\hauteur{6}
+\def\largeur{15}
+\def\esparg{\hauteur cm - 1cm}
+\def\pulBas{0}
+\def\pulHaut{3}
+\def\dbbas{-20}
+\def\dbhaut{60}
+\def\argbas{-90}
+\def\arghaut{180}
+\def\pasGain{10}
+\def\pasArg{45}
+
+\begin{center}
+    \begin{tikzpicture}
+        \node (top) at (0, 0)
+        {
+        \begin{tikzpicture}[yscale=\hauteur/(\dbhaut-\dbbas), xscale=\largeur/(\pulHaut-\pulBas)]
+            \Unites{$\omega$ (\si{\radian\per\second})}{$A$ (\si{\decibel})}
+            \OrdBode{\pasGain}
+            \semilog{\pulBas}{\pulHaut}{\dbbas}{\dbhaut}  
+        \end{tikzpicture}
+        };
+        \node (bottom) at (0, -\esparg)
+        {
+        \begin{tikzpicture}[yscale=\hauteur/(\arghaut-\argbas), xscale=\largeur/(\pulHaut-\pulBas)]
+            \tikzset{semilog label y/.style={black, right, font=\footnotesize}} ;
+            \Unites{$\omega$ (\si{\radian\per\second})}{$\varphi$ (\si{\degree})}
+            \OrdBode{\pasArg}
+            \semilog{\pulBas}{\pulHaut}{\argbas}{\arghaut}
+        \end{tikzpicture}
+        };
+    \end{tikzpicture}
+\end{center}
+
+\medskip
+\noindent\textbf{Comparaison --- diagramme vierge \texttt{amFRF} :}
+\pgfmathsetmacro{\omegaBas}{10^\pulBas}
+\pgfmathsetmacro{\omegaHaut}{10^\pulHaut}
+\begin{center}
+\begin{amBode}[xmin=\omegaBas, xmax=\omegaHaut, samples=2]
+  \begin{amGainAxis}[ymin=\dbbas, ymax=\dbhaut, ytick distance=\pasGain]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=\argbas, ymax=\arghaut, ytick distance=\pasArg]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{center}
+
+
+
+
+
+\tikzset{
+    mylines/.style={very
+    thick, red},
+    myasymp/.style={Bode
+    lines,thin,blue}
+}
+
+\begin{amAnswer}[\Cbl]
+    \begin{center}
+        \begin{tikzpicture}
+            \node (top) at (0, 0)
+            {
+            \begin{tikzpicture}[yscale=\hauteur/(\dbhaut-\dbbas), xscale=\largeur/(\pulHaut-\pulBas)]
+                \Unites{$\omega$ (\si{\radian\per\second})}{$A$ (\si{\decibel})}
+                \OrdBode{\pasGain}
+                \semilog{\pulBas}{\pulHaut}{\dbbas}{\dbhaut}  
+                \BodeGraph[myasymp]{\pulBas:\pulHaut}{-\SOAmpAsymp{1}{0.15}{30}}
+                \BodeGraph[mylines,samples=301]{\pulBas:\pulHaut}{-\SOAmp{1}{0.15}{30}}
+            \end{tikzpicture}
+            };
+            \node (bottom) at (0, -\esparg)
+            {
+            \begin{tikzpicture}[yscale=\hauteur/(\arghaut-\argbas), xscale=\largeur/(\pulHaut-\pulBas)]
+                \tikzset{semilog label y/.style={black, right, font=\footnotesize}} ;
+                \Unites{$\omega$ (\si{\radian\per\second})}{$\varphi$ (\si{\degree})}
+                \OrdBode{\pasArg}
+                \semilog{\pulBas}{\pulHaut}{\argbas}{\arghaut}
+                \BodeGraph[myasymp,samples=301]{\pulBas:\pulHaut}{-\SOArgAsymp{1}{0.15}{30}}
+                \BodeGraph[mylines,samples=301]{\pulBas:\pulHaut}{-\SOArg{1}{0.15}{30}}
+            \end{tikzpicture}
+            };
+        \end{tikzpicture}
+    \end{center}
+
+    \medskip
+    \noindent\textbf{Comparaison --- version \texttt{amFRF} :}
+    \pgfmathsetmacro{\omegaBas}{10^\pulBas}
+    \pgfmathsetmacro{\omegaHaut}{10^\pulHaut}
+    \begin{center}
+    \amSystem[name=H2a]{
+      \amSecondOrder[type=zero, K=1, omega=30, xi=0.15]
+    }
+    \begin{amBode}[xmin=\omegaBas, xmax=\omegaHaut, samples=300]
+      \begin{amGainAxis}[ymin=\dbbas, ymax=\dbhaut, ytick distance=\pasGain]
+        \amPlotSystem[name=H2a, blue, thick, mode=asymptotic]
+        \amPlotSystem[name=H2a, red, thick]
+      \end{amGainAxis}
+      \begin{amPhaseAxis}[ymin=\argbas, ymax=\arghaut, ytick distance=\pasArg]
+        \amPlotSystem[name=H2a, blue, thick, mode=asymptotic]
+        \amPlotSystem[name=H2a, red, thick]
+      \end{amPhaseAxis}
+    \end{amBode}
+    \end{center}
+\end{amAnswer}
+
+
+\begin{amQuestion}[\Cbl]
+    Indiquer si $z_1$ soit être inférieur ou supérieur à $z_2$ pour atténuer les oscillations autour de $\omega_0$.
+\end{amQuestion}
+
+\begin{amAnswer}[\Cbl]
+    $z_1$ doit être supérieur à $z_2$.
+\end{amAnswer}
+
+
+
+\begin{amQuestion}[\Cbl]
+    Tracer le diagramme de Bode pour un rapport de 2 entre les 2 coefficients d'amortissement.
+\end{amQuestion}
+
+
+
+\def\hauteur{6}
+\def\largeur{15}
+\def\esparg{\hauteur cm - 1cm}
+\def\pulBas{0}
+\def\pulHaut{3}
+\def\dbbas{-10}
+\def\dbhaut{10}
+\def\argbas{-45}
+\def\arghaut{45}
+\def\pasGain{10}
+\def\pasArg{45}
+
+\begin{center}
+    \begin{tikzpicture}
+        \node (top) at (0, 0)
+        {
+        \begin{tikzpicture}[yscale=\hauteur/(\dbhaut-\dbbas), xscale=\largeur/(\pulHaut-\pulBas)]
+            \Unites{$\omega$ (\si{\radian\per\second})}{$A$ (\si{\decibel})}
+            \OrdBode{\pasGain}
+            \semilog{\pulBas}{\pulHaut}{\dbbas}{\dbhaut}  
+        \end{tikzpicture}
+        };
+        \node (bottom) at (0, -\esparg)
+        {
+        \begin{tikzpicture}[yscale=\hauteur/(\arghaut-\argbas), xscale=\largeur/(\pulHaut-\pulBas)]
+            \tikzset{semilog label y/.style={black, right, font=\footnotesize}} ;
+            \Unites{$\omega$ (\si{\radian\per\second})}{$\varphi$ (\si{\degree})}
+            \OrdBode{\pasArg}
+            \semilog{\pulBas}{\pulHaut}{\argbas}{\arghaut}
+        \end{tikzpicture}
+        };
+    \end{tikzpicture}
+\end{center}
+
+\medskip
+\noindent\textbf{Comparaison --- diagramme vierge \texttt{amFRF} :}
+\pgfmathsetmacro{\omegaBas}{10^\pulBas}
+\pgfmathsetmacro{\omegaHaut}{10^\pulHaut}
+\begin{center}
+\begin{amBode}[xmin=\omegaBas, xmax=\omegaHaut, samples=2]
+  \begin{amGainAxis}[ymin=\dbbas, ymax=\dbhaut, ytick distance=\pasGain]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=\argbas, ymax=\arghaut, ytick distance=\pasArg]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{center}
+
+
+
+
+\begin{amAnswer}[\Cbl]
+  Alors : $z_1=2\times z_2 = \num{0.3}$.
+\end{amAnswer}
+
+\def\zUn{0.3}
+\def\zDeux{0.15}
+\begin{amAnswer}[\Cbl]
+    \begin{center}
+        \begin{tikzpicture}
+            \node (top) at (0, 0)
+            {
+            \begin{tikzpicture}[yscale=\hauteur/(\dbhaut-\dbbas), xscale=\largeur/(\pulHaut-\pulBas)]
+                \Unites{$\omega$ (\si{\radian\per\second})}{$A$ (\si{\decibel})}
+                \OrdBode{\pasGain}
+                \semilog{\pulBas}{\pulHaut}{\dbbas}{\dbhaut}  
+                \BodeGraph[myasymp]{\pulBas:\pulHaut}{\SOAmpAsymp{1}{\zUn}{30}-\SOAmpAsymp{1}{\zDeux}{30}}
+                \BodeGraph[mylines,samples=301]{\pulBas:\pulHaut}{\SOAmp{1}{\zUn}{30}-\SOAmp{1}{\zDeux}{30}}
+            \end{tikzpicture}
+            };
+            \node (bottom) at (0, -\esparg)
+            {
+            \begin{tikzpicture}[yscale=\hauteur/(\arghaut-\argbas), xscale=\largeur/(\pulHaut-\pulBas)]
+                \tikzset{semilog label y/.style={black, right, font=\footnotesize}} ;
+                \Unites{$\omega$ (\si{\radian\per\second})}{$\varphi$ (\si{\degree})}
+                \OrdBode{\pasArg}
+                \semilog{\pulBas}{\pulHaut}{\argbas}{\arghaut}
+                \BodeGraph[myasymp,samples=301]{\pulBas:\pulHaut}{\SOArgAsymp{1}{\zUn}{30}-\SOArgAsymp{1}{\zDeux}{30}}
+                \BodeGraph[mylines,samples=301]{\pulBas:\pulHaut}{\SOArg{1}{\zUn}{30}-\SOArg{1}{\zDeux}{30}}
+            \end{tikzpicture}
+            };
+        \end{tikzpicture}
+    \end{center}
+
+    \medskip
+    \noindent\textbf{Comparaison --- version \texttt{amFRF} :}
+    \pgfmathsetmacro{\omegaBas}{10^\pulBas}
+    \pgfmathsetmacro{\omegaHaut}{10^\pulHaut}
+    \begin{center}
+    \amSystem[name=H3]{
+      \amSecondOrder[type=pole, K=1, omega=30, xi=\zUn]
+      \amSecondOrder[type=zero, K=1, omega=30, xi=\zDeux]
+    }
+    \begin{amBode}[xmin=\omegaBas, xmax=\omegaHaut, samples=300]
+      \begin{amGainAxis}[ymin=\dbbas, ymax=\dbhaut, ytick distance=\pasGain]
+        \amPlotSystem[name=H3, blue, thick, mode=asymptotic]
+        \amPlotSystem[name=H3, red, thick]
+      \end{amGainAxis}
+      \begin{amPhaseAxis}[ymin=\argbas, ymax=\arghaut, ytick distance=\pasArg]
+        \amPlotSystem[name=H3, blue, thick, mode=asymptotic]
+        \amPlotSystem[name=H3, red, thick]
+      \end{amPhaseAxis}
+    \end{amBode}
+    \end{center}
+\end{amAnswer}

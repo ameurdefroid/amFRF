@@ -1,0 +1,25 @@
+% ============================================================
+% test-abaque-tr2.tex
+% Objectif : verifier la commande \amAbaqueTRsecond (v1.1).
+% Trace l'abaque classique temps de reponse d'un 2nd ordre.
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test abaque temps de reponse -- 2\textsuperscript{e} ordre}
+
+\subsection*{Version par defaut}
+\amAbaqueTRsecond
+
+\subsection*{Version avec options PGFPlots}
+\amAbaqueTRsecond[
+  width=9cm,
+  height=6.5cm,
+  title={Abaque personnalise},
+  xlabel={Amortissement $\xi$},
+  ylabel={$t_{r,5\%} \cdot \omega_0$}
+]
+
+\end{document}

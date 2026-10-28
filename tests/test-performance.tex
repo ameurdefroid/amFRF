@@ -1,0 +1,59 @@
+% ============================================================
+% test-performance.tex
+% Objectif : tester la robustesse sur des plages extrêmes et
+%            l'effet du nombre de samples sur la compilation.
+% Vérifier :
+%   - xmin=1e-6, xmax=1e6 : pas de NaN, pas d'erreur fp
+%   - samples=10, 100, 500 : tous compilent
+%   - samples=2000 : compilation acceptée (lente mais sans crash)
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test 10 — Performance et plages extrêmes}
+
+\amSystem[name=Hext]{
+  \amGain[K=1]
+  \amFirstOrder[tau=0.001]
+}
+
+\subsection*{10a. Plage étendue xmin=1e-6, xmax=1e6}
+\begin{amBode}[xmin=0.000001, xmax=1000000, samples=200]
+  \begin{amGainAxis}[ymin=-70, ymax=5]
+    \amPlotSystem[name=Hext, blue]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-100, ymax=5]
+    \amPlotSystem[name=Hext, blue]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\amSystem[name=Hs]{
+  \amGain[K=5]
+  \amFirstOrder[tau=1]
+}
+
+\subsection*{10b. samples=10 (basse résolution)}
+\begin{amBode}[xmin=0.01, xmax=100, samples=10]
+  \begin{amGainAxis}[ymin=-30, ymax=20]
+    \amPlotSystem[name=Hs, red]
+  \end{amGainAxis}
+\end{amBode}
+
+\subsection*{10c. samples=500}
+\begin{amBode}[xmin=0.01, xmax=100, samples=500]
+  \begin{amGainAxis}[ymin=-30, ymax=20]
+    \amPlotSystem[name=Hs, green!60!black]
+  \end{amGainAxis}
+\end{amBode}
+
+\subsection*{10d. Surcharge samples dans \string\amPlotSystem}
+\begin{amBode}[xmin=0.01, xmax=100, samples=50]
+  \begin{amGainAxis}[ymin=-30, ymax=20]
+    % samples=200 local doit surcharger les 50 de amBode
+    \amPlotSystem[name=Hs, orange, samples=200]
+  \end{amGainAxis}
+\end{amBode}
+
+\end{document}

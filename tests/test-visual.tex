@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+\begin{amBode}
+  \amSystem[name=G]{ \amGain[K=10] \amFirstOrder[tau=1] }
+  \begin{amGainAxis}
+    \amPlotSystem[name=G]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}
+    \amPlotSystem[name=G]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}

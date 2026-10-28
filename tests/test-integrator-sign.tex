@@ -1,0 +1,20 @@
+﻿\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+\begin{amBode}[xmin=0.1, xmax=100, samples=50]
+  \amSystem[name=Int1]{ \amIntegrator[K=1, n=1]  }
+  \amSystem[name=Der1]{ \amIntegrator[K=1, n=-1] }
+  \amSystem[name=Int2]{ \amIntegrator[K=1, n=2]  }
+  \begin{amGainAxis}[ymin=-60, ymax=60, ytick distance=20]
+    \amPlotSystem[name=Int1, blue,  thick, legend entry={$1/(j\omega)$}]
+    \amPlotSystem[name=Der1, red,   thick, legend entry={$j\omega$}]
+    \amPlotSystem[name=Int2, green!60!black, thick, legend entry={$1/(j\omega)^2$}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-200, ymax=110, ytick distance=45]
+    \amPlotSystem[name=Int1, blue,  thick]
+    \amPlotSystem[name=Der1, red,   thick]
+    \amPlotSystem[name=Int2, green!60!black, thick]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}

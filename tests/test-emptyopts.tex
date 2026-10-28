@@ -1,0 +1,20 @@
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\def\amfrf@axis@unknown{}
+\pgfkeys{
+  /amfrf/axis/.is family, /amfrf/axis,
+  .unknown/.code={%
+    \ifx\pgfkeyscurrentvalue\pgfkeysnovalue
+      \edef\amfrf@axis@unknown{\amfrf@axis@unknown,\pgfkeyscurrentname}%
+    \else
+      \edef\amfrf@axis@unknown{%
+        \amfrf@axis@unknown,\pgfkeyscurrentname={\unexpanded\expandafter{\pgfkeyscurrentvalue}}}%
+    \fi
+  }
+}
+\begin{document}
+\def\amfrf@axis@unknown{}
+\pgfkeys{/amfrf/axis/.cd, }
+\show\amfrf@axis@unknown
+\end{document}

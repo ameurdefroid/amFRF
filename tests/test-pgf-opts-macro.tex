@@ -1,0 +1,12 @@
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{siunitx}
+\def\opts{xmode=log, ylabel={Gain (\unit{\decibel})}, ylabel style={font=\small\itshape}}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[\opts]
+\addplot coordinates {(0.1,0)(1,0)(10,0)};
+\end{axis}
+\end{tikzpicture}
+\end{document}

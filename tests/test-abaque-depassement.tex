@@ -1,0 +1,26 @@
+% ============================================================
+% test-abaque-depassement.tex
+% Objectif : verifier la commande \amAbaqueDepassement (v1.1).
+% Trace l'abaque classique de depassement d'un 2nd ordre
+% avec son encart temporel.
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test abaque de depassement -- 2\textsuperscript{e} ordre}
+
+\subsection*{Version par defaut}
+
+\amAbaqueDepassement
+
+\subsection*{Version avec options PGFPlots}
+\amAbaqueDepassement[
+  width=10cm,
+  height=7cm,
+  title={Abaque personnalise},
+  red, thick
+]
+
+\end{document}

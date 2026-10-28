@@ -1,0 +1,26 @@
+﻿\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+% Retard T=0.2 s : phase attendue de -0.1*0.2*180/pi=-1.15 deg a -100*0.2*180/pi=-1146 deg
+% Avec samples=500 pour bonne resolution
+\begin{amBode}[xmin=0.1, xmax=100, samples=500]
+  \amSystem[name=Del]{ \amDelay[T=0.2] }
+  \begin{amGainAxis}[ymin=-2, ymax=2]
+    \amPlotSystem[name=Del, blue, thick, legend entry={$T=0{,}2\,\unit{s}$}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-1200, ymax=50, ytick distance=200]
+    \amPlotSystem[name=Del, blue, thick]
+  \end{amPhaseAxis}
+\end{amBode}
+% Meme retard avec peu de samples pour tester la robustesse de l'unwrap
+\begin{amBode}[xmin=0.1, xmax=100, samples=50]
+  \amSystem[name=Del2]{ \amDelay[T=0.2] }
+  \begin{amGainAxis}[ymin=-2, ymax=2]
+    \amPlotSystem[name=Del2, red, thick, legend entry={$T=0{,}2\,\unit{s}$, 50~pts}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-1200, ymax=50, ytick distance=200]
+    \amPlotSystem[name=Del2, red, thick]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}

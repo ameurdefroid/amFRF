@@ -1,0 +1,165 @@
+% ============================================================
+% test-review-forwarding.tex
+% Revue finale — Point 2 : forwarding des options
+% Cas testés :
+%   A. Styles basiques (couleur, épaisseur, tirets) sans valeur
+%   B. ylabel style / xlabel style / ticklabel style avec font fragile
+%   C. grid style avec contenu imbriqué
+%   D. every axis plot/.append style (clé avec /)
+%   E. Options avec valeurs contenant des virgules internes
+%   F. legend style imbriqué avec clé contenant espace
+%   G. Marqueurs natifs PGFPlots (mark, mark size, mark repeat)
+%   H. forget plot, only marks (clés sans valeur avec espace)
+%   I. Options dans un ordre quelconque (unknown avant known)
+%   J. Clé inconnue amBode transmise au tikzpicture
+% Résultat attendu : compilation sans erreur sur tous les cas.
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\amSystem[name=H]{ \amGain[K=10] \amFirstOrder[tau=1] }
+\amSystem[name=G]{ \amGain[K=1]  \amFirstOrder[tau=0.1] }
+
+% ----------------------------------------------------------
+% A. Styles basiques : red, very thick, dashed — sans valeur
+% ----------------------------------------------------------
+\subsection*{A — Styles basiques sans valeur}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-20, ymax=25]
+    \amPlotSystem[name=H, red, very thick, dashed]
+    \amPlotSystem[name=G, blue, densely dotted, opacity=0.7]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% B. ylabel style / xlabel style / ticklabel style avec \small\itshape
+% ----------------------------------------------------------
+\subsection*{B — Styles d'étiquettes avec commandes fragiles}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[
+      ymin=-20, ymax=25,
+      ylabel style={font=\small\itshape, color=blue!70!black},
+      ticklabel style={font=\tiny}
+    ]
+    \amPlotSystem[name=H, blue]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[
+      ymin=-100, ymax=5,
+      xlabel style={font=\small\bfseries},
+      ticklabel style={font=\scriptsize, color=gray}
+    ]
+    \amPlotSystem[name=H, blue]
+  \end{amPhaseAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% C. grid style avec contenu imbriqué
+% ----------------------------------------------------------
+\subsection*{C — grid style imbriqué}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[
+      ymin=-20, ymax=25,
+      grid style={dashed, gray!50},
+      major grid style={thin, black!30}
+    ]
+    \amPlotSystem[name=H, red]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% D. every axis plot/.append style (clé contenant /)
+% ----------------------------------------------------------
+\subsection*{D — Clé contenant slash (every axis plot)}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[
+      ymin=-20, ymax=25,
+      every axis plot/.append style={line join=round, line cap=round}
+    ]
+    \amPlotSystem[name=H, blue, thick]
+    \amPlotSystem[name=G, red]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% E. Valeurs contenant des virgules (à l'intérieur d'accolades)
+% ----------------------------------------------------------
+\subsection*{E — Valeurs avec virgules internes}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[
+      ymin=-20, ymax=25,
+      legend style={at={(0.98,0.5)}, anchor=east}
+    ]
+    \amPlotSystem[name=H, blue, legend entry={$H(j\omega)$, K=10}]
+    \amPlotSystem[name=G, red,  legend entry={$G(j\omega)$, K=1}]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% F. legend style multi-clé avec espaces dans le nom
+% ----------------------------------------------------------
+\subsection*{F — Options PGFPlots multi-mots (legend pos, minor tick num)}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[
+      ymin=-20, ymax=25,
+      legend pos=south west,
+      minor tick num=4
+    ]
+    \amPlotSystem[name=H, blue, legend entry={H}]
+    \amPlotSystem[name=G, red,  legend entry={G}]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% G. Marqueurs : mark, mark size, mark repeat natifs PGFPlots
+% ----------------------------------------------------------
+\subsection*{G — Marqueurs natifs PGFPlots}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amPhaseAxis}[ymin=-100, ymax=5]
+    % mark= clé PGFPlots directe (unknown)
+    \amPlotSystem[name=H, blue, thick, mark=*, mark size=3pt, mark repeat=10]
+    % mark= clé PGFPlots directe (unknown)
+    \amPlotSystem[name=G, red, mark=square*, mark size=2pt, mark repeat=8]
+  \end{amPhaseAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% H. forget plot, only marks — clés sans valeur avec espaces
+% ----------------------------------------------------------
+\subsection*{H — forget plot et only marks}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-20, ymax=25]
+    % only marks : doit afficher uniquement les marqueurs
+    \amPlotSystem[name=H, blue, only marks, mark=*, mark size=2pt, mark repeat=12]
+    % forget plot : la courbe G ne doit PAS apparaître dans la légende
+    \amPlotSystem[name=G, red, thick, legend entry={H visible}]
+    \amPlotSystem[name=G, green!60!black, forget plot]
+  \end{amGainAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% I. Ordre quelconque : unknown AVANT known dans amGainAxis
+% ----------------------------------------------------------
+\subsection*{I — Options dans l'ordre inverse (unknown avant known)}
+\begin{amBode}[xmin=0.01, xmax=100]
+  % ymin/ymax (unknown) déclarés AVANT axis sep (known)
+  \begin{amGainAxis}[ymin=-30, ymax=30, axis sep=1.5cm]
+    \amPlotSystem[name=H, blue]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-100, ymax=5]
+    \amPlotSystem[name=H, blue]
+  \end{amPhaseAxis}
+\end{amBode}
+
+% ----------------------------------------------------------
+% J. Option inconnue transmise au tikzpicture depuis amBode
+% ----------------------------------------------------------
+\subsection*{J — Option inconnue amBode vers tikzpicture (scale)}
+\begin{amBode}[xmin=0.01, xmax=100, scale=0.8]
+  \begin{amGainAxis}[ymin=-20, ymax=25]
+    \amPlotSystem[name=H, blue]
+  \end{amGainAxis}
+\end{amBode}
+
+\end{document}

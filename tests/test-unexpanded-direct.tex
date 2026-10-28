@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{siunitx}
+\def\axisunknown{ylabel style={font=\small\itshape}}
+\newtoks\mytoks
+\begin{document}
+\mytoks=\expandafter{\axisunknown}
+\begin{tikzpicture}
+\begin{axis}[\unexpanded\expandafter{\the\mytoks}]
+\addplot coordinates {(0.1,0)(1,0)(10,0)};
+\end{axis}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,59 @@
+﻿\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\ExplSyntaxOn
+% Override pour afficher chaque point de phase
+\cs_set_protected:Nn \__amfrf_compute_coords:n
+  {
+    \tl_clear:N \l__amfrf_gain_coords_tl
+    \tl_clear:N \l__amfrf_phase_coords_tl
+    \fp_set:Nn \l__amfrf_phase_prev_fp { 0 }
+    \bool_set_false:N \l__amfrf_zero_warned_bool
+    \fp_set:Nn \l__amfrf_logmin_fp { ln ( \l__amfrf_axis_xmin_fp ) / ln ( 10 ) }
+    \fp_set:Nn \l__amfrf_logmax_fp { ln ( \l__amfrf_axis_xmax_fp ) / ln ( 10 ) }
+    \fp_set:Nn \l__amfrf_logstep_fp
+      { ( \l__amfrf_logmax_fp - \l__amfrf_logmin_fp ) / \l__amfrf_axis_samples_int }
+    \int_step_inline:nnn { 0 } { \l__amfrf_axis_samples_int }
+      {
+        \fp_set:Nn \l__amfrf_omega_fp
+          { 10^( \l__amfrf_logmin_fp + ##1 * \l__amfrf_logstep_fp ) }
+        \fp_set:Nn \l__amfrf_Re_fp { 1 }
+        \fp_set:Nn \l__amfrf_Im_fp { 0 }
+        \tl_use:N #1  % execute the block sequence
+        \fp_set:Nn \l__amfrf_phase_raw_fp
+          { atand ( \l__amfrf_Im_fp , \l__amfrf_Re_fp ) }
+        \int_compare:nNnTF { ##1 } = { 0 }
+          { \fp_set_eq:NN \l__amfrf_phase_fp \l__amfrf_phase_raw_fp }
+          {
+            \fp_set:Nn \l__amfrf_delta_fp
+              { \l__amfrf_phase_raw_fp - \l__amfrf_phase_prev_fp }
+            \fp_compare:nNnT \l__amfrf_delta_fp > { 180 }
+              { \fp_set:Nn \l__amfrf_delta_fp
+                  { \l__amfrf_delta_fp - 360 * round ( \l__amfrf_delta_fp / 360 ) } }
+            \fp_compare:nNnT \l__amfrf_delta_fp < { -180 }
+              { \fp_set:Nn \l__amfrf_delta_fp
+                  { \l__amfrf_delta_fp - 360 * round ( \l__amfrf_delta_fp / 360 ) } }
+            \fp_set:Nn \l__amfrf_phase_fp
+              { \l__amfrf_phase_prev_fp + \l__amfrf_delta_fp }
+          }
+        \fp_set_eq:NN \l__amfrf_phase_prev_fp \l__amfrf_phase_fp
+        \fp_set:Nn \l__amfrf_exact_fp { - \l__amfrf_omega_fp * 0.2 * 180 / pi }
+        \typeout{##1~w=\fp_use:N\l__amfrf_omega_fp~unwrap=\fp_use:N\l__amfrf_phase_fp~exact=\fp_use:N\l__amfrf_exact_fp}
+        \tl_put_right:Nx \l__amfrf_gain_coords_tl
+          { ( \fp_use:N \l__amfrf_omega_fp , 0 ) }
+        \tl_put_right:Nx \l__amfrf_phase_coords_tl
+          { ( \fp_use:N \l__amfrf_omega_fp , \fp_use:N \l__amfrf_phase_fp ) }
+      }
+  }
+\ExplSyntaxOff
+\begin{document}
+\begin{amBode}[xmin=1, xmax=100, samples=20]
+  \amSystem[name=D]{ \amDelay[T=0.2] }
+  \begin{amGainAxis}[ymin=-1,ymax=1]
+    \amPlotSystem[name=D, blue]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-1200,ymax=10]
+    \amPlotSystem[name=D, blue]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}

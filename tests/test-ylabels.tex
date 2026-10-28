@@ -1,0 +1,54 @@
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\amSystem[name=G]{\amGain[K=10]\amFirstOrder[type=pole, tau=0.1]}
+
+\subsection*{1. Défaut (Gain (dB) / Phase (°))}
+\begin{amBode}
+  \begin{amGainAxis}
+    \amPlotSystem[name=G]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}
+    \amPlotSystem[name=G]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\subsection*{2. Labels personnalisés via amBodeSetup, persistants}
+\amBodeSetup{gain ylabel={Amplitude (dB)}, phase ylabel={Argument (deg)},
+  xlabel={Pulsation (rad/s)}}
+\begin{amBode}
+  \begin{amGainAxis}
+    \amPlotSystem[name=G]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}
+    \amPlotSystem[name=G]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\subsection*{3. Labels supprimés (vides)}
+\amBodeSetup{gain ylabel={}, phase ylabel={}, xlabel={}}
+\begin{amBode}
+  \begin{amGainAxis}
+    \amPlotSystem[name=G]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}
+    \amPlotSystem[name=G]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\subsection*{4. Retour au défaut d'origine attendu (pas automatique --
+il faut re-régler explicitement)}
+\amBodeSetup{gain ylabel={Gain (\si{\decibel})}, phase ylabel={Phase (\si{\degree})},
+  xlabel={$\omega$ (rad/s)}}
+\begin{amBode}
+  \begin{amGainAxis}
+    \amPlotSystem[name=G]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}
+    \amPlotSystem[name=G]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\end{document}

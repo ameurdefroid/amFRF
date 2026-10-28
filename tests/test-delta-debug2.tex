@@ -1,0 +1,31 @@
+﻿\documentclass{article}
+\usepackage{amFRF}
+\ExplSyntaxOn
+\cs_new_protected:Nn \amDebugDelta:
+  {
+    % phase_prev = -723.0238578299415
+    % phase_raw  = +169.7668920444334  (atand at w=79.43...)
+    \fp_set:Nn \l__amfrf_phase_prev_fp { -723.0238578299415 }
+    \fp_set:Nn \l__amfrf_phase_raw_fp  {  169.7668920444334 }
+    % Step 1: prev_mod = phase_prev - 360*round(phase_prev/360)
+    \fp_set:Nn \l__amfrf_delta_fp
+      { \l__amfrf_phase_prev_fp - 360 * round ( \l__amfrf_phase_prev_fp / 360 ) }
+    \typeout{prev~mod360=\fp_use:N\l__amfrf_delta_fp}
+    % => -723.024 / 360 = -2.008, round = -2, prev_mod = -723.024 + 720 = -3.024
+    % Step 2: raw delta
+    \fp_set:Nn \l__amfrf_delta_fp
+      { \l__amfrf_phase_raw_fp - \l__amfrf_delta_fp }
+    \typeout{raw~delta~(raw-prev_mod)=\fp_use:N\l__amfrf_delta_fp}
+    % => 169.77 - (-3.024) = 172.79
+    % Step 3: wrap delta
+    \fp_set:Nn \l__amfrf_delta_fp
+      { \l__amfrf_delta_fp - 360 * round ( \l__amfrf_delta_fp / 360 ) }
+    \typeout{delta~wrapped=\fp_use:N\l__amfrf_delta_fp}
+    % => 172.79 / 360 = 0.48, round = 0, wrapped = 172.79  -> WRONG, should be -187
+    \typeout{phase~result=\fp_eval:n{\l__amfrf_phase_prev_fp+\l__amfrf_delta_fp}}
+    \typeout{expected=-910.23}
+  }
+\ExplSyntaxOff
+\begin{document}
+\ExplSyntaxOn \amDebugDelta: \ExplSyntaxOff
+\end{document}

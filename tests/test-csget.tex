@@ -1,0 +1,17 @@
+\documentclass{article}
+\usepackage{expl3}
+\ExplSyntaxOn
+\tl_new:N \l_test_opts_tl
+\cs_new_protected:Nn \test_cs:
+{
+  \tl_set:Nn \l_test_opts_tl { hello=world, foo=bar }
+  \cs_gset_eq:cN { myopts } \l_test_opts_tl
+  \ExplSyntaxOff
+  \expandafter\show\expandafter{\myopts}
+}
+\ExplSyntaxOff
+\begin{document}
+\ExplSyntaxOn
+\test_cs:
+\ExplSyntaxOff
+\end{document}

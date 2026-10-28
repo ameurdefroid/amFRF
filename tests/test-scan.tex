@@ -1,0 +1,12 @@
+\documentclass{article}
+\usepackage{pgfkeys}
+\def\testmacro{}
+\pgfkeys{
+  /test/.is family, /test,
+  .unknown/.code={\def\testmacro{#1}},
+}
+\ExplSyntaxOff
+\begin{document}
+\scantokens{ \pgfkeys{ /test/.cd, ylabel style={font=\small\itshape} } }
+Result: \meaning\testmacro
+\end{document}

@@ -1,0 +1,34 @@
+﻿\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+% Patch temporaire: afficher les coords calculees
+\ExplSyntaxOn
+\cs_new_protected:Nn \amDebugPrint:n
+  {
+    \typeout{GAIN~coords:~\tl_use:N \l__amfrf_gain_coords_tl}
+    \typeout{PHASE~coords:~\tl_use:N \l__amfrf_phase_coords_tl}
+  }
+\ExplSyntaxOff
+\begin{document}
+
+% Test integrator n=1 (= 1/(j*w)) a w=1 :
+%  attendu: gain=0dB, phase=-90 deg
+% Test a w=10: gain=-20dB, phase=-90 deg
+
+% On va juste compiler et lire le log pour les addplot coordinates
+\begin{amBode}[xmin=1, xmax=10, samples=1]
+  \amSystem[name=I]{ \amIntegrator[n=1] }
+  \amSystem[name=D]{ \amIntegrator[n=-1] }
+  \amSystem[name=I2]{ \amIntegrator[n=2] }
+  \begin{amGainAxis}[ymin=-40,ymax=10]
+    \amPlotSystem[name=I,  blue]
+    \amPlotSystem[name=D,  red]
+    \amPlotSystem[name=I2, green!60!black]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-200,ymax=100]
+    \amPlotSystem[name=I,  blue]
+    \amPlotSystem[name=D,  red]
+    \amPlotSystem[name=I2, green!60!black]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}

@@ -1,0 +1,40 @@
+% ============================================================
+% test-firstorder-pole.tex
+% Objectif : vérifier le premier ordre pôle H(s)=K/(1+tau*s)
+%   K=1, tau=1
+% Valeurs théoriques :
+%   omega=0.01 : gain ≈ 0 dB, phase ≈ -0.57°
+%   omega=1    : gain ≈ -3.01 dB, phase = -45°
+%   omega=100  : gain ≈ -40 dB (pente -20 dB/déc), phase ≈ -89.4°
+% Résultat attendu : courbe de gain qui s'infléchit à omega=1,
+%                    pente asymptotique -20 dB/décade,
+%                    phase variant de 0° à -90°.
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test 3 — Premier ordre pôle}
+
+% H(s) = 1/(1+s)
+\amSystem[name=P1]{ \amFirstOrder[K=1, tau=1, type=pole] }
+% H(s) = 1/(1+0.1s)
+\amSystem[name=P01]{ \amFirstOrder[K=1, tau=0.1, type=pole] }
+% H(s) = 1/(1+10s)
+\amSystem[name=P10]{ \amFirstOrder[K=1, tau=10, type=pole] }
+
+\begin{amBode}[xmin=0.01, xmax=1000, samples=300]
+  \begin{amGainAxis}[ymin=-60, ymax=5]
+    \amPlotSystem[name=P1,  blue,  legend entry={$\tau=1$}]
+    \amPlotSystem[name=P01, red,   legend entry={$\tau=0.1$}]
+    \amPlotSystem[name=P10, green!60!black, legend entry={$\tau=10$}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-100, ymax=5]
+    \amPlotSystem[name=P1,  blue]
+    \amPlotSystem[name=P01, red]
+    \amPlotSystem[name=P10, green!60!black]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\end{document}

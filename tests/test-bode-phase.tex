@@ -1,0 +1,53 @@
+% ============================================================
+% test-bode-phase.tex
+% Objectif : tester amBode gain + phase.
+% Vérifier :
+%   - alignement horizontal des deux axes
+%   - mêmes limites fréquentielles xmin/xmax
+%   - xlabel UNIQUEMENT sur l'axe phase (bas)
+%   - ylabel correct sur chaque axe
+%   - ytick distance par défaut : 20 dB et 45°
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test 7 — Bode gain + phase}
+
+\amSystem[name=H]{
+  \amGain[K=10]
+  \amFirstOrder[tau=1]
+}
+
+\subsection*{7a. Options par défaut}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}
+    \amPlotSystem[name=H, blue]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}
+    \amPlotSystem[name=H, blue]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\subsection*{7b. ytick distance personnalisés}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-40, ymax=30, ytick distance=10]
+    \amPlotSystem[name=H, red, thick]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-100, ymax=5, ytick distance=30]
+    \amPlotSystem[name=H, red, thick]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\subsection*{7c. axis sep personnalisé}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \begin{amGainAxis}[ymin=-40, ymax=30, axis sep=2cm]
+    \amPlotSystem[name=H, orange]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-100, ymax=5]
+    \amPlotSystem[name=H, orange]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\end{document}

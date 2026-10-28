@@ -1,0 +1,44 @@
+﻿% ============================================================
+% test-asymptote.tex
+% Objectif : verifier le trace des asymptotes de Bode.
+% Modes testes : real (defaut), asymptotic, both.
+% ============================================================
+\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+
+\section*{Test asymptotes -- Bode}
+
+\amSystem[name=H1]{ \amGain[K=10] \amFirstOrder[tau=1] }
+\amSystem[name=H2]{ \amIntegrator[K=2] \amFirstOrder[tau=1] }
+\amSystem[name=PI]{ \amPI[K=2, Ti=1] }
+
+\begin{amBode}[xmin=0.01, xmax=1000, samples=100]
+  \begin{amGainAxis}[ymin=-60, ymax=60]
+    % Mode both : courbe reelle + asymptote (une seule legende).
+    % L'asymptote est automatiquement en forget plot.
+    \amPlotSystem[name=H1, blue, thick, mode=both,
+      legend entry={$10/(1+p)$, mode=both}]
+    % Mode asymptotic only : asymptote seule, elle apparaît dans la legende
+    % par defaut (pas de forget plot).
+    \amPlotSystem[name=H2, red, thick, mode=asymptotic,
+      legend entry={$2/(p(1+p))$, asymptotic}]
+    % Mode both avec asymptotic legend=true : force l'asymptote a avoir sa
+    % propre entree de legende (en plus de la courbe reelle).
+    \amPlotSystem[name=PI, green!60!black, thick, mode=both,
+      asymptotic legend=true,
+      asymptotic style={loosely dashed, green!60!black},
+      legend entry={PI, asymptotic legend}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-200, ymax=20]
+    \amPlotSystem[name=H1, blue, thick, mode=both]
+    \amPlotSystem[name=H2, red, thick, mode=asymptotic,
+      legend entry={phase asymptotic}]
+    \amPlotSystem[name=PI, green!60!black, thick, mode=both,
+      asymptotic legend=true,
+      asymptotic style={loosely dashed, green!60!black}]
+  \end{amPhaseAxis}
+\end{amBode}
+
+\end{document}

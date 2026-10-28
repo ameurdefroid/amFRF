@@ -1,0 +1,24 @@
+﻿\documentclass{article}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\ExplSyntaxOn
+% Monkey-patch : on redefinit juste le bout de code qui stocke la phase
+% en ajoutant un typeout AVANT de stocker
+\cs_set_protected:Nn \__amfrf_store_phase:
+  {
+    \typeout{PT:\fp_use:N\l__amfrf_omega_fp:\fp_use:N\l__amfrf_phase_fp}
+    \tl_put_right:Nx \l__amfrf_phase_coords_tl
+      { ( \fp_use:N \l__amfrf_omega_fp , \fp_use:N \l__amfrf_phase_fp ) }
+  }
+\ExplSyntaxOff
+\begin{document}
+\begin{amBode}[xmin=1, xmax=100, samples=20]
+  \amSystem[name=D]{ \amDelay[T=0.2] }
+  \begin{amGainAxis}[ymin=-1,ymax=1]
+    \amPlotSystem[name=D, blue]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-1200,ymax=10]
+    \amPlotSystem[name=D, blue]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}
