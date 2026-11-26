@@ -632,4 +632,52 @@ Taille par defaut : \texttt{\textbackslash linewidth} $\times$ 8\,cm. On peut pe
 ]
 \end{center}
 
+% Exemples v1.3 : environnements amNyquist / amBlack
+
+\subsection*{22. Lieu de Nyquist --- cercles M, fl\`eches et marques (\texttt{\textbackslash amNyquist})}
+
+Reproduction d'un lieu de Nyquist type Scilab : grille dB (cercles M de la
+boucle fermee, etiquetes en haut pour les dB positifs et en bas pour les
+dB negatifs), cercle unite, point critique, branche conjugu\'ee en
+pointill\'es, fl\`eches de parcours et marques aux pulsations choisies.
+FTBO d'un double int\'egrateur assoupli (sujet agr\'egation 2022, mission PILOT) :
+
+\begin{center}
+% FTBO(p) = Kp(k + Ip p^2) / (In Ip p^4 + q(In+Ip) p^3 + In k p^2 + q k p)
+\amSystem[name=DReq]{\amTF[K=1, num={0.0028, 0, 0.00028}, den={0.2, 0.0276, 0.02, 0.00046, 0}]}
+\begin{amNyquist}[width=0.95\linewidth,
+    xmin=-1.4, xmax=0, ymin=-0.2, ymax=0.2, y post scale=2,
+    omega min=0.045, omega max=3, unit circle, critical point,
+    grid db, mirror=true]
+    \amPlotSystem[name=DReq, ultra thick, blue, arrows,
+        omega marks={0.103, 0.118, 0.147, 0.282, 0.456}]
+\end{amNyquist}
+\end{center}
+
+Sans grille ni miroir, fenetre resserree autour du point critique :
+
+\begin{center}
+\begin{amNyquist}[width=0.7\linewidth,
+    xmin=-1.1, xmax=-0.7, ymin=-0.06, ymax=0.06, y post scale=4,
+    omega min=0.09, omega max=0.5, unit circle]
+    \amPlotSystem[name=DReq, ultra thick, red, arrows,
+        arrow pos={0.5}, omega marks={0.118}]
+\end{amNyquist}
+\end{center}
+
+\subsection*{23. Diagramme de Black-Nichols (\texttt{\textbackslash amBlack})}
+
+Gain en dB en fonction de la phase en degr\'es ; \texttt{abaque=true} dessine la
+grille de Nichols (contours iso-gain et iso-phase de la boucle ferm\'ee) calcul\'ee
+analytiquement --- compilation un peu plus longue ($\sim$10\,s).
+
+\begin{center}
+\amSystem[name=Gblack]{\amIntegrator[K=1]\amLeadLag[T1=12,T2=1.2]}
+\begin{amBlack}[xmin=-360, xmax=0, ymin=-30, ymax=20,
+    omega min=0.01, omega max=100, abaque=true]
+    \amPlotSystem[name=Gblack, ultra thick, red, arrows,
+        omega marks={0.1,0.5,1}]
+\end{amBlack}
+\end{center}
+
 \end{document}
