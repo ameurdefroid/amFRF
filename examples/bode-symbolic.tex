@@ -8,7 +8,8 @@
 \def\to{1}
 \begin{amBode}[xmin=0.01, xmax=100, samples=200, symbolic, axis sep=1cm]
   \amSystem[name=Hsym]{ \amGain[K=\K] \amFirstOrder[type=pole, tau=\to] }
-  \begin{amGainAxis}[ymin=-20, ymax=30, ylabel={$A$ (dB)}, clip=false]
+  \begin{amGainAxis}[ymin=-20, ymax=30,
+      ylabel={$A$ (\unit{\decibel})}, clip=false]
     \amPlotSystem[name=Hsym, red, thick, mode=both,
       asymptotic style={blue, thick}]
     \node[blue, fill=white, fill opacity=0.5, text opacity=1,
@@ -24,7 +25,8 @@
       node[midway, right, amColorGreen, fill=white, opacity=0.5,
            text opacity=1, font=\small] {$-3$~dB};
   \end{amGainAxis}
-  \begin{amPhaseAxis}[ymin=-90, ymax=0, ylabel={$\varphi$ (deg)},
+  \begin{amPhaseAxis}[ymin=-90, ymax=0,
+      ylabel={$\varphi$ (\unit{\degree})},
       ytick={0,-45,-90}, yticklabels={$0$, $-45$, $-90$}, clip=false]
     \amPlotSystem[name=Hsym, red, thick, mode=both,
       asymptotic style={blue, thick}]
