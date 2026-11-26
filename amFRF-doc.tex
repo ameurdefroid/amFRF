@@ -945,12 +945,41 @@ verticale $\Re=-1/2$.}
 
 \keyentry{grid db style=<options>}{gray!50,very thin,densely dashed}%
 {Style des cercles M~; \key{grid db labels} et
-\key{grid db label style} contrôlent les étiquettes placées à
-l'intersection de chaque cercle avec l'axe réel.}
+\key{grid db label style} contrôlent les étiquettes, placées au sommet
+des cercles de dB positifs et à la base des cercles de dB négatifs
+(avec repli sur le bord de la fenêtre si nécessaire).}
 
 \keyentry{mirror=true|false}{false}%
 {Trace en plus la branche conjuguée $L(-j\omega)$ (style
 \key{mirror style}, par défaut pointillés noirs).}
+
+\subsection{Exemple~: spirale d'un système d'ordre 3}
+
+\begin{lstlisting}
+\amSystem[name=Gord]{
+  \amGain[K=2]
+  \amFirstOrder[type=pole, tau=1]
+  \amSecondOrder[type=pole, omega=1, xi=0.5]
+}
+\begin{amNyquist}[xmin=-2.5, xmax=2.5, ymin=-2.5, ymax=1.5,
+                  unit circle=true, grid db=true]
+  \amPlotSystem[name=Gord, red, ultra thick, arrows,
+                omega marks={0.5,1,2}]
+\end{amNyquist}
+\end{lstlisting}
+
+\begin{center}
+\amSystem[name=Gord]{
+  \amGain[K=2]
+  \amFirstOrder[type=pole, tau=1]
+  \amSecondOrder[type=pole, omega=1, xi=0.5]
+}
+\begin{amNyquist}[xmin=-2.5, xmax=2.5, ymin=-2.5, ymax=1.5,
+                  unit circle=true, grid db=true]
+  \amPlotSystem[name=Gord, red, ultra thick, arrows,
+                omega marks={0.5,1,2}]
+\end{amNyquist}
+\end{center}
 
 % ================================================================
 \section{Flèches de parcours et marques de fréquence}

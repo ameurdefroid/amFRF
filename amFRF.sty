@@ -32,6 +32,10 @@
 %          samples.  On a mirrored Nyquist the conjugate branch gets
 %          arrows in the direction of increasing omega' = -omega
 %          (chord emitted reversed; disable with "mirror arrows=false").
+%   - FIX: "grid db" labels were placed at each circle's right real-
+%          axis crossing (mid-figure, off-window for negative dB); they
+%          now sit at the top of positive-dB circles and at the bottom
+%          of negative-dB circles, with a window-edge fallback.
 %   - NEW: \amPlotSystem[omega marks={w1,w2,...}] — marker + omega
 %          value label at exact frequencies, on every axis type
 %          (correct phase unwrapping for amBlack); styles via
@@ -3154,8 +3158,9 @@ height=\amfrfBodeHeightaxis }
 % ============================================================
 % |T| = M (in dB) <=> L on the circle of centre (M^2/(1-M^2), 0) and
 % radius M/|1-M^2|.  M = 1 (0 dB) degenerates to the vertical line
-% Re = -1/2.  Labels sit at the circle's rightmost real-axis crossing
-% (and at the top of the 0 dB line), like classic Hall/M charts.
+% Re = -1/2.  Labels sit at the top of positive-dB circles, at the
+% bottom of negative-dB circles (and at the top of the 0 dB line),
+% falling back to the window edge when the circle leaves the frame.
 \cs_new_protected:Nn \__amfrf_nyquist_dbgrid:
 {
   \clist_set:NV \l_tmpa_clist \amfrfNyquistDbgridValues
@@ -3201,14 +3206,55 @@ height=\amfrfBodeHeightaxis }
       }
       \str_if_eq:VnT \amfrfNyquistDbgridLabels { true }
       {
-        % Label at the rightmost real-axis intersection.
+        \fp_compare:nNnTF \l__amfrf_aba_m_fp > { 1 }
+        {
+          % dB > 0: label at the top of the circle, inside it; if the
+          % top leaves the window, at the top-edge exit (origin side).
+          \fp_compare:nNnTF \l__amfrf_aba_r_fp
+            < { 0.95 * \amfrfNyquistYmax }
+          {
+            \fp_set:Nn \l__amfrf_aba_lx_fp { \l__amfrf_aba_xc_fp }
+            \fp_set:Nn \l__amfrf_aba_ly_fp { \l__amfrf_aba_r_fp }
+          }
+          {
+            \fp_set:Nn \l__amfrf_aba_ly_fp { 0.95 * \amfrfNyquistYmax }
+            \fp_set:Nn \l__amfrf_aba_lx_fp
+            { \l__amfrf_aba_xc_fp
+              + sqrt ( \l__amfrf_aba_r_fp ^ 2
+                       - \l__amfrf_aba_ly_fp ^ 2 ) }
+          }
+          \tl_set:Nn \l_tmpa_tl { north }
+        }
+        {
+          % dB < 0: label at the bottom of the circle (symmetric).
+          \fp_compare:nNnTF \l__amfrf_aba_r_fp
+            < { - 0.95 * \amfrfNyquistYmin }
+          {
+            \fp_set:Nn \l__amfrf_aba_lx_fp { \l__amfrf_aba_xc_fp }
+            \fp_set:Nn \l__amfrf_aba_ly_fp { - \l__amfrf_aba_r_fp }
+          }
+          {
+            \fp_set:Nn \l__amfrf_aba_ly_fp { 0.95 * \amfrfNyquistYmin }
+            \fp_set:Nn \l__amfrf_aba_lx_fp
+            { \l__amfrf_aba_xc_fp
+              - sqrt ( \l__amfrf_aba_r_fp ^ 2
+                       - \l__amfrf_aba_ly_fp ^ 2 ) }
+          }
+          \tl_set:Nn \l_tmpa_tl { south }
+        }
+        % Keep the label inside the x window.
         \fp_set:Nn \l__amfrf_aba_lx_fp
-        { \l__amfrf_aba_xc_fp + \l__amfrf_aba_r_fp }
+        { min ( max ( \l__amfrf_aba_lx_fp ,
+            \amfrfNyquistXmin
+            + 0.03 * ( \amfrfNyquistXmax - \amfrfNyquistXmin ) ) ,
+            \amfrfNyquistXmax
+            - 0.03 * ( \amfrfNyquistXmax - \amfrfNyquistXmin ) ) }
         \use:x
         {
           \exp_not:N \node [ \exp_not:o { \amfrfNyquistDbgridLabelStyle } ,
-            anchor=south ]
-          at ( \fp_use:N \l__amfrf_aba_lx_fp , 0 )
+            anchor= \exp_not:o { \l_tmpa_tl } ]
+          at ( \fp_use:N \l__amfrf_aba_lx_fp ,
+               \fp_use:N \l__amfrf_aba_ly_fp )
           { $ ##1 \exp_not:n { \ \mathrm{dB} } $ } ;
         }
       }
