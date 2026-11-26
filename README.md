@@ -107,6 +107,14 @@ fréquence).
 
 [<img src="./examples/abaque-depassement-1.png" height="260"/>](./examples/abaque-depassement-1.png)
 
+- [FTBO](./examples/bode-ftbo.tex) — intégrateur + premier ordre, légende
+
+[<img src="./examples/bode-ftbo-1.png" height="260"/>](./examples/bode-ftbo-1.png)
+
+- [Antirésonance](./examples/bode-antiresonance.tex) — pôle vs zéro 2ᵉ ordre
+
+[<img src="./examples/bode-antiresonance-1.png" height="260"/>](./examples/bode-antiresonance-1.png)
+
 - → tous les exemples : [examples/](./examples/)
 
 ## Technologies

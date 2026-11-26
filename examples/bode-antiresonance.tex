@@ -1,0 +1,28 @@
+% Antiresonance : second ordre pole vs zero + combinaison, multi-courbes
+% avec legend entries et asymptotes
+\documentclass[margin=3mm]{standalone}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+\amBodeSetup{width=17cm, height axis=6cm}
+\begin{amBode}[xmin=1, xmax=1000, samples=300]
+  \amSystem[name=Hp]{ \amSecondOrder[type=pole, K=1, omega=30, xi=0.05] }
+  \amSystem[name=Hz]{ \amSecondOrder[type=zero, K=1, omega=30, xi=0.05] }
+  \begin{amGainAxis}[ymin=-40, ymax=40, ytick distance=20,
+      legend pos=south east]
+    \amPlotSystem[name=Hp, red, thick,
+      legend entry={p\^ole, $\xi=0{,}05$}, mode=both,
+      asymptotic style={red!50, thick}]
+    \amPlotSystem[name=Hz, blue, thick,
+      legend entry={z\'ero, $\xi=0{,}05$}, mode=both,
+      asymptotic style={blue!50, thick}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-190, ymax=190, ytick distance=90,
+      legend pos=south east]
+    \amPlotSystem[name=Hp, red, thick, mode=both,
+      asymptotic style={red!50, thick}]
+    \amPlotSystem[name=Hz, blue, thick, mode=both,
+      asymptotic style={blue!50, thick}]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}

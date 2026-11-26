@@ -1,0 +1,26 @@
+% FTBO type "correcteur" : integrateur + premier ordre, legende,
+% reglage global via \amBodeSetup (pleine largeur)
+\documentclass[margin=3mm]{standalone}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\colorlet{amColorRed}{red}
+\colorlet{amColorBlue}{blue}
+\begin{document}
+\amBodeSetup{width=17cm, height axis=6cm}
+\begin{amBode}[xmin=0.01, xmax=100]
+  \amSystem[name=BO]{
+    \amIntegrator[K=167]
+    \amFirstOrder[K=0.5, tau=0.3]
+    \amGain[K=0.01]
+  }
+  \begin{amGainAxis}[ymin=-80, ymax=40, ytick distance=20]
+    \amPlotSystem[name=BO, amColorRed, ultra thick,
+      legend entry={$C(p)\,H(p)\,S$}, mode=both,
+      asymptotic style={amColorBlue, ultra thick}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-180, ymax=-90, ytick distance=45]
+    \amPlotSystem[name=BO, amColorRed, ultra thick, mode=both,
+      asymptotic style={amColorBlue, ultra thick}]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}
