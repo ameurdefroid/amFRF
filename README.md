@@ -173,6 +173,7 @@ pdflatex (sortie 0 si tout passe).
 
 ## Roadmap
 
+- Parallel branches (`\amParallel`) — sum of sub-chains instead of product
 - `amNichols` alias for `amBlack` (terminology)
 - N-circles (iso-phase closed loop) overlay on `amNyquist`
 - Publication CTAN
