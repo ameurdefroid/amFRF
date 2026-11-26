@@ -7,7 +7,8 @@
   \amSystem[name=H1]{ \amGain[K=10] \amFirstOrder[tau=1] }
   \amSystem[name=H2]{ \amIntegrator[K=2] \amFirstOrder[tau=1] }
   \amSystem[name=PI]{ \amPI[K=2, Ti=1] }
-  \begin{amGainAxis}[ymin=-60, ymax=60]
+  \begin{amGainAxis}[ymin=-60, ymax=60,
+      legend pos=north east, legend style={font=\small}]
     \amPlotSystem[name=H1, blue, thick, mode=both,
       legend entry={$10/(1+p)$, both}]
     \amPlotSystem[name=H2, red, thick, mode=asymptotic,
@@ -17,7 +18,8 @@
       asymptotic style={loosely dashed, green!60!black},
       legend entry={PI, asymptotic legend}]
   \end{amGainAxis}
-  \begin{amPhaseAxis}[ymin=-200, ymax=20]
+  \begin{amPhaseAxis}[ymin=-200, ymax=20,
+      legend pos=north east, legend style={font=\small}]
     \amPlotSystem[name=H1, blue, thick, mode=both]
     \amPlotSystem[name=H2, red, thick, mode=asymptotic]
     \amPlotSystem[name=PI, green!60!black, thick, mode=both,

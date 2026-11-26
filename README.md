@@ -99,6 +99,10 @@ fréquence).
 
 [<img src="./examples/bode-minimal-1.png" height="300"/>](./examples/bode-minimal-1.png)
 
+- [Correcteur de phare — marges](./examples/bode-marges.tex) — FTBO, ω_0dB, marge de phase M_φ
+
+[<img src="./examples/bode-marges-1.png" height="260"/>](./examples/bode-marges-1.png)
+
 - [Abaque temps de réponse](./examples/abaque-tr2.tex) — second ordre, t_r·ωₙ = f(ξ)
 
 [<img src="./examples/abaque-tr2-1.png" height="260"/>](./examples/abaque-tr2-1.png)

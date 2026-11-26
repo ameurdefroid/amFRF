@@ -1,0 +1,51 @@
+% Correcteur de phare (TD phare) : FTBO = K/p * (1+p/5)/((1+p/30)(1+p/100))
+% marge de phase materialisee : omega_0dB ~ 86 rad/s, M_phi ~ 65 deg
+\documentclass[margin=3mm]{standalone}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\colorlet{amColorRed}{red}
+\colorlet{amColorBlue}{blue}
+\colorlet{amColorGreen}{green!50!black}
+\begin{document}
+\amBodeSetup{width=17cm, height axis=6cm}
+\begin{amBode}[xmin=0.1, xmax=10000]
+  \amSystem[name=FTBO]{
+    \amIntegrator[K=20]
+    \amFirstOrder[type=zero, tau=0.2]
+    \amFirstOrder[tau=0.033333]
+    \amFirstOrder[tau=0.01]
+  }
+  \amSystem[name=IntPur]{ \amIntegrator[K=20] }
+  \begin{amGainAxis}[ymin=-80, ymax=60, ytick distance=20]
+    \amPlotSystem[name=IntPur, amColorBlue, very thick, dashed]
+    \amPlotSystem[name=FTBO, mode=both, amColorRed, ultra thick,
+      asymptotic style={amColorBlue, dashed, very thick}]
+    \node[below, fill=white, opacity=0.5, text opacity=1]
+      at (axis cs:20,0) {$\omega=K$};
+    \draw[amColorGreen, dashed]
+      (axis cs:5,8) -- (axis cs:5,-80)
+      node[above right, amColorGreen, fill=white, opacity=0.5,
+           text opacity=1] {$5$};
+    \draw[amColorGreen, dashed]
+      (axis cs:30,-4) -- (axis cs:30,-80)
+      node[above right, amColorGreen, fill=white, opacity=0.5,
+           text opacity=1] {$30$};
+    \draw[amColorGreen, dashed]
+      (axis cs:100,-20) -- (axis cs:100,-80)
+      node[above right, amColorGreen, fill=white, opacity=0.5,
+           text opacity=1] {$100$};
+    \draw[amColorGreen, dashed, very thick]
+      (axis cs:86,0) -- (axis cs:86,-80)
+      node[pos=0, above right, amColorGreen, fill=white, opacity=0.5,
+           text opacity=1] {$\omega_{\qty{0}{\decibel}}\approx\qty{86}{\radian\per\second}$};
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-180, ymax=0, ytick distance=45]
+    \amPlotSystem[name=FTBO, mode=both, amColorRed, ultra thick,
+      asymptotic style={amColorBlue, dashed, very thick}]
+    \draw[amColorGreen, thick, ->, >=latex, double]
+      (axis cs:86,-180) -- (axis cs:86,-115)
+      node[midway, left, amColorGreen, fill=white, opacity=0.5,
+           text opacity=1] {$M_\varphi\simeq\qty{65}{\degree}$};
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}
