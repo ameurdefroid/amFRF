@@ -279,6 +279,138 @@ temporel en bas à gauche (comme \texttt{bodegraph}). Accepte toute clé
 pgfplots ; pleine largeur de texte par défaut. \voirEx{abaquedep}
 
 % ================================================================
+\section{Référence des clés}
+\label{sec:cles}
+% ================================================================
+
+Valeurs par défaut entre parenthèses. Toute clé inconnue d'une famille
+est transmise telle quelle à pgfplots (axe ou courbe selon le contexte).
+
+\subsection{\texttt{amBode} (et \cs{amBodeSetup})}
+
+\begin{center}
+\begin{tabular}{@{}llp{7.5cm}@{}}
+\toprule
+\textbf{Clé} & \textbf{Défaut} & \textbf{Rôle} \\
+\midrule
+\commandBox{xmin}, \commandBox{xmax} & 0.01, 100 &
+  Bornes de pulsation (rad/s) \\
+\commandBox{samples} & 100 & Points du balayage fréquentiel \\
+\commandBox{width} & 9\,cm & Largeur totale des deux axes \\
+\commandBox{height axis} & 5.5\,cm & Hauteur de chaque axe \\
+\commandBox{left padding} & 2\,cm & Marge à gauche du tracé (labels) \\
+\commandBox{axis sep} & vide & Écart vertical entre axe gain et axe
+  phase (ex. \codeBox{axis sep=1cm}) \\
+\commandBox{xlabel} & $\omega$ & Label de l'axe des pulsations
+  (\codeBox{=\{\}} pour le retirer) \\
+\commandBox{gain ylabel} & Gain (dB) & Label de l'axe gain \\
+\commandBox{phase ylabel} & Phase (°) & Label de l'axe phase \\
+\commandBox{symbolic} & false & Supprime les graduations numériques
+  (annotations pédagogiques) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Alias conservés : \commandBox{heightAxis}, \commandBox{leftPadding}.
+
+\subsection{Axes \texttt{amGainAxis} / \texttt{amPhaseAxis}}
+
+Clés consommées par amFRF : \commandBox{xmin}, \commandBox{xmax},
+\commandBox{samples}, \commandBox{axis sep}, \commandBox{symbolic}.
+Toutes les autres sont transmises à \codeBox{\textbackslash
+begin\{axis\}} : \commandBox{ymin}, \commandBox{ymax},
+\commandBox{ytick distance}, \commandBox{grid},
+\commandBox{legend pos}, \commandBox{legend style},
+\commandBox{clip=false}\ldots
+
+\subsection{\cs{amPlotSystem}}
+
+\begin{center}
+\begin{tabular}{@{}llp{7.5cm}@{}}
+\toprule
+\textbf{Clé} & \textbf{Défaut} & \textbf{Rôle} \\
+\midrule
+\commandBox{name} & H & Système tracé \\
+\commandBox{mode} & real & \codeBox{real|asymptotic|both} \\
+\commandBox{samples} & (axe) & Surcharge du nombre de points \\
+\commandBox{asymptotic style} & dashed & Style de l'asymptote \\
+\commandBox{asymptotic legend} & auto & Entrée de légende de
+  l'asymptote (\codeBox{true|false|label}) \\
+\commandBox{legend entry} & vide & Entrée de légende de la courbe \\
+\commandBox{arrows} & false & Flèches de parcours $\omega$ croissants \\
+\commandBox{arrow pos} & .25,.55,.85 & Positions (fractions 0--1) \\
+\commandBox{arrow tip} & latex & Pointe de flèche \\
+\commandBox{mirror arrows} & true & Flèches aussi sur la branche miroir \\
+\commandBox{omega marks} & vide & Marques aux $\omega$ listés \\
+\commandBox{omega mark style} & point rouge & Style des marques \\
+\commandBox{omega label style} & scriptsize & Style des labels \\
+\commandBox{omega mark labels} & true & Afficher les valeurs \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Les autres clés sont transmises à \cs{addplot} : couleurs,
+\commandBox{thick}, \commandBox{mark}, etc.
+
+\subsection{\texttt{amBlack} (et \cs{amBlackSetup})}
+
+\begin{center}
+\begin{tabular}{@{}llp{7.5cm}@{}}
+\toprule
+\textbf{Clé} & \textbf{Défaut} & \textbf{Rôle} \\
+\midrule
+\commandBox{xmin}, \commandBox{xmax} & $-360$, 0 & Fenêtre de phase (°) \\
+\commandBox{ymin}, \commandBox{ymax} & $-40$, 30 & Fenêtre de gain (dB) \\
+\commandBox{omega min}, \commandBox{omega max} & 0.01, 100 &
+  Balayage fréquentiel (rad/s) \\
+\commandBox{samples} & 200 & Points de la courbe \\
+\commandBox{width}, \commandBox{height} & 10, 8\,cm & Taille \\
+\commandBox{xlabel}, \commandBox{ylabel} & Phase, Gain & Labels
+  (\codeBox{=\{\}} pour retirer) \\
+\commandBox{abaque} & false & Grille de Nichols (cercles de Hall) \\
+\commandBox{abaque gains} & $-30$\ldots{}10 & Iso-gains $T$ (dB) \\
+\commandBox{abaque phases} & $-1$\ldots{}$-359$ & Iso-phases $T$ (°) \\
+\commandBox{abaque samples} & 120 & Points par contour \\
+\commandBox{abaque gain style} & gris pointillé & Style iso-gain \\
+\commandBox{abaque phase style} & gris fin & Style iso-phase \\
+\commandBox{abaque labels} & true & Étiquettes sur les contours \\
+\commandBox{abaque label style} & scriptsize & Style des étiquettes \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{\texttt{amNyquist} (et \cs{amNyquistSetup})}
+
+\begin{center}
+\begin{tabular}{@{}llp{7.5cm}@{}}
+\toprule
+\textbf{Clé} & \textbf{Défaut} & \textbf{Rôle} \\
+\midrule
+\commandBox{xmin}, \commandBox{xmax} & $-2$, 1.5 & Fenêtre $\Re L$ \\
+\commandBox{ymin}, \commandBox{ymax} & $-2$, 2 & Fenêtre $\Im L$ \\
+\commandBox{omega min}, \commandBox{omega max} & 0.01, 100 &
+  Balayage fréquentiel (rad/s) \\
+\commandBox{samples} & 200 & Points de la courbe \\
+\commandBox{width}, \commandBox{height} & 8\,cm & Taille \\
+\commandBox{unit circle} & false & Cercle unité
+  (+ \commandBox{unit circle style}) \\
+\commandBox{critical point} & true & Point $(-1,j0)$ \\
+\commandBox{critical point style} & croix rouge & Style du marqueur \\
+\commandBox{critical label} & true & Étiquette du point \\
+\commandBox{critical label text} & $(-1,j0)$ & Texte de l'étiquette \\
+\commandBox{critical label style} & scriptsize & Style de l'étiquette \\
+\commandBox{mirror} & false & Branche conjuguée $L(-j\omega)$ \\
+\commandBox{mirror style} & pointillés & Style de la branche miroir \\
+\commandBox{grid db} & false & Cercles M de $T=L/(1+L)$ \\
+\commandBox{grid db values} & $-20$\ldots{}20 & Valeurs des cercles (dB) \\
+\commandBox{grid db style} & gris pointillé & Style des cercles M \\
+\commandBox{grid db labels} & true & Étiquettes des cercles \\
+\commandBox{grid db label style} & scriptsize & Style des étiquettes \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ================================================================
 \section{Exemples compilés}
 % ================================================================
 

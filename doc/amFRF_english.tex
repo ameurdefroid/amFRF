@@ -274,6 +274,139 @@ left (as in \texttt{bodegraph}). Accepts any pgfplots key; full text
 width by default. \voirEx{abaquedep}
 
 % ================================================================
+% ================================================================
+\section{Key reference}
+\label{sec:cles}
+% ================================================================
+
+Default values in parentheses. Any key unknown to a family is forwarded
+as-is to pgfplots (axis or curve, depending on context).
+
+\subsection{\texttt{amBode} (and \cs{amBodeSetup})}
+
+\begin{center}
+\begin{tabular}{@{}llp{7.5cm}@{}}
+\toprule
+\textbf{Key} & \textbf{Default} & \textbf{Role} \\
+\midrule
+\commandBox{xmin}, \commandBox{xmax} & 0.01, 100 &
+  Frequency sweep bounds (rad/s) \\
+\commandBox{samples} & 100 & Sweep point count \\
+\commandBox{width} & 9\,cm & Total width of both axes \\
+\commandBox{height axis} & 5.5\,cm & Height of each axis \\
+\commandBox{left padding} & 2\,cm & Space left of the plot (labels) \\
+\commandBox{axis sep} & empty & Vertical gap between gain and phase
+  axes (e.g. \codeBox{axis sep=1cm}) \\
+\commandBox{xlabel} & $\omega$ & Frequency-axis label
+  (\codeBox{=\{\}} to remove) \\
+\commandBox{gain ylabel} & Gain (dB) & Gain-axis label \\
+\commandBox{phase ylabel} & Phase (°) & Phase-axis label \\
+\commandBox{symbolic} & false & Removes numeric tick labels
+  (pedagogical annotation) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Kept aliases: \commandBox{heightAxis}, \commandBox{leftPadding}.
+
+\subsection{Axes \texttt{amGainAxis} / \texttt{amPhaseAxis}}
+
+Keys consumed by amFRF: \commandBox{xmin}, \commandBox{xmax},
+\commandBox{samples}, \commandBox{axis sep}, \commandBox{symbolic}.
+All others are forwarded to \codeBox{\textbackslash
+begin\{axis\}}: \commandBox{ymin}, \commandBox{ymax},
+\commandBox{ytick distance}, \commandBox{grid},
+\commandBox{legend pos}, \commandBox{legend style},
+\commandBox{clip=false}\ldots
+
+\subsection{\cs{amPlotSystem}}
+
+\begin{center}
+\begin{tabular}{@{}llp{7.5cm}@{}}
+\toprule
+\textbf{Key} & \textbf{Default} & \textbf{Role} \\
+\midrule
+\commandBox{name} & H & Plotted system \\
+\commandBox{mode} & real & \codeBox{real|asymptotic|both} \\
+\commandBox{samples} & (axis) & Per-plot point-count override \\
+\commandBox{asymptotic style} & dashed & Asymptote style \\
+\commandBox{asymptotic legend} & auto & Asymptote legend entry
+  (\codeBox{true|false|label}) \\
+\commandBox{legend entry} & empty & Curve legend entry \\
+\commandBox{arrows} & false & Direction arrows, $\omega$ increasing \\
+\commandBox{arrow pos} & .25,.55,.85 & Positions (fractions 0--1) \\
+\commandBox{arrow tip} & latex & Arrowhead \\
+\commandBox{mirror arrows} & true & Arrows on the mirror branch too \\
+\commandBox{omega marks} & empty & Marks at listed $\omega$ values \\
+\commandBox{omega mark style} & red dot & Mark style \\
+\commandBox{omega label style} & scriptsize & Label style \\
+\commandBox{omega mark labels} & true & Show the values \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Other keys are forwarded to \cs{addplot}: colors, \commandBox{thick},
+\commandBox{mark}, etc.
+
+\subsection{\texttt{amBlack} (and \cs{amBlackSetup})}
+
+\begin{center}
+\begin{tabular}{@{}llp{7.5cm}@{}}
+\toprule
+\textbf{Key} & \textbf{Default} & \textbf{Role} \\
+\midrule
+\commandBox{xmin}, \commandBox{xmax} & $-360$, 0 & Phase window (°) \\
+\commandBox{ymin}, \commandBox{ymax} & $-40$, 30 & Gain window (dB) \\
+\commandBox{omega min}, \commandBox{omega max} & 0.01, 100 &
+  Frequency sweep (rad/s) \\
+\commandBox{samples} & 200 & Curve point count \\
+\commandBox{width}, \commandBox{height} & 10, 8\,cm & Size \\
+\commandBox{xlabel}, \commandBox{ylabel} & Phase, Gain & Labels
+  (\codeBox{=\{\}} to remove) \\
+\commandBox{abaque} & false & Nichols grid (Hall circles) \\
+\commandBox{abaque gains} & $-30$\ldots{}10 & $T$ iso-gain contours (dB) \\
+\commandBox{abaque phases} & $-1$\ldots{}$-359$ & $T$ iso-phase contours (°) \\
+\commandBox{abaque samples} & 120 & Points per contour \\
+\commandBox{abaque gain style} & gray dashed & Iso-gain style \\
+\commandBox{abaque phase style} & thin gray & Iso-phase style \\
+\commandBox{abaque labels} & true & Contour labels \\
+\commandBox{abaque label style} & scriptsize & Label style \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{\texttt{amNyquist} (and \cs{amNyquistSetup})}
+
+\begin{center}
+\begin{tabular}{@{}llp{7.5cm}@{}}
+\toprule
+\textbf{Key} & \textbf{Default} & \textbf{Role} \\
+\midrule
+\commandBox{xmin}, \commandBox{xmax} & $-2$, 1.5 & $\Re L$ window \\
+\commandBox{ymin}, \commandBox{ymax} & $-2$, 2 & $\Im L$ window \\
+\commandBox{omega min}, \commandBox{omega max} & 0.01, 100 &
+  Frequency sweep (rad/s) \\
+\commandBox{samples} & 200 & Curve point count \\
+\commandBox{width}, \commandBox{height} & 8\,cm & Size \\
+\commandBox{unit circle} & false & Unit circle
+  (+ \commandBox{unit circle style}) \\
+\commandBox{critical point} & true & $(-1,j0)$ point \\
+\commandBox{critical point style} & red cross & Marker style \\
+\commandBox{critical label} & true & Point label \\
+\commandBox{critical label text} & $(-1,j0)$ & Label text \\
+\commandBox{critical label style} & scriptsize & Label style \\
+\commandBox{mirror} & false & Conjugate branch $L(-j\omega)$ \\
+\commandBox{mirror style} & dashed & Mirror-branch style \\
+\commandBox{grid db} & false & M-circles of $T=L/(1+L)$ \\
+\commandBox{grid db values} & $-20$\ldots{}20 & Circle values (dB) \\
+\commandBox{grid db style} & gray dashed & M-circle style \\
+\commandBox{grid db labels} & true & Circle labels \\
+\commandBox{grid db label style} & scriptsize & Label style \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ================================================================
 \section{Compiled examples}
 % ================================================================
 
