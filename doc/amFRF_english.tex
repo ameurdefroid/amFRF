@@ -248,11 +248,21 @@ On \cs{amPlotSystem}, on every axis type (Bode, Black, Nyquist):
 % ================================================================
 
 \begin{commande}{amAbaqueTRsecond}
-\amAbaqueTRsecond[width=9cm, height=6cm]
+\amAbaqueTRsecond[width=17cm, height=9cm]
 \end{commande}
 
 $t_{r,5\%}\cdot\omega_n$ chart vs damping ratio $\xi$ (log scales).
-Accepts any pgfplots key. \voirEx{abaquetr2}
+Accepts any pgfplots key; defaults to
+\codeBox{width=\string\linewidth} (full text width).
+\voirEx{abaquetr2}
+
+\begin{commande}{amAbaqueDepassement}
+\amAbaqueDepassement[width=17cm, height=10cm]
+\end{commande}
+
+Relative-overshoot $D$ chart vs $\xi$, with the time inset at bottom
+left (as in \texttt{bodegraph}). Accepts any pgfplots key; full text
+width by default. \voirEx{abaquedep}
 
 % ================================================================
 \section{Compiled examples}
@@ -292,6 +302,10 @@ The standalone files in \texttt{examples/} produce the figures below
 \subsection{Settling-time chart}
 \label{ex:abaquetr2}
 \exempleDoc[6]{abaque-tr2}{11}
+
+\subsection{Overshoot chart}
+\label{ex:abaquedep}
+\exempleDoc[6]{abaque-depassement}{8}
 
 % ================================================================
 \section{Migrating from \texttt{bodegraph}}

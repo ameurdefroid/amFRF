@@ -253,11 +253,21 @@ Sur \cs{amPlotSystem}, pour tous les axes (Bode, Black, Nyquist) :
 % ================================================================
 
 \begin{commande}{amAbaqueTRsecond}
-\amAbaqueTRsecond[width=9cm, height=6cm]
+\amAbaqueTRsecond[width=17cm, height=9cm]
 \end{commande}
 
 Abaque $t_{r,5\%}\cdot\omega_n$ en fonction de l'amortissement $\xi$
-(échelles log). Accepte toute clé pgfplots. \voirEx{abaquetr2}
+(échelles log). Accepte toute clé pgfplots ; par défaut
+\codeBox{width=\string\linewidth} (pleine largeur de texte).
+\voirEx{abaquetr2}
+
+\begin{commande}{amAbaqueDepassement}
+\amAbaqueDepassement[width=17cm, height=10cm]
+\end{commande}
+
+Abaque du dépassement relatif $D$ en fonction de $\xi$, avec l'encart
+temporel en bas à gauche (comme \texttt{bodegraph}). Accepte toute clé
+pgfplots ; pleine largeur de texte par défaut. \voirEx{abaquedep}
 
 % ================================================================
 \section{Exemples compilés}
@@ -297,6 +307,10 @@ ci-dessous (code affiché = code compilé).
 \subsection{Abaque temps de réponse}
 \label{ex:abaquetr2}
 \exempleDoc[6]{abaque-tr2}{11}
+
+\subsection{Abaque de dépassement}
+\label{ex:abaquedep}
+\exempleDoc[6]{abaque-depassement}{8}
 
 % ================================================================
 \section{Migration depuis \texttt{bodegraph}}

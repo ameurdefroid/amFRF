@@ -103,6 +103,10 @@ fréquence).
 
 [<img src="./examples/abaque-tr2-1.png" height="260"/>](./examples/abaque-tr2-1.png)
 
+- [Abaque de dépassement](./examples/abaque-depassement.tex) — D = f(ξ), encart temporel
+
+[<img src="./examples/abaque-depassement-1.png" height="260"/>](./examples/abaque-depassement-1.png)
+
 - → tous les exemples : [examples/](./examples/)
 
 ## Technologies
