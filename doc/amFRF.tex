@@ -61,6 +61,15 @@ min}/\commandBox{omega max} + \commandBox{samples}). L'abaque de
 Nichols demande $\sim$8000 évaluations flottantes : la compilation de
 \commandBox{abaque=true} prend environ 10~s.
 
+\paragraph[Peut]{Ce que le package peut / ne peut pas}
+\cs{amSystem} compose les blocs \textbf{en série} (produit des réponses
+complexes). Le package \textbf{peut} donc chaîner gains, ordres 1 et 2,
+intégrateurs, correcteurs (PI, PD, PID série et parallèle, avance de
+phase), retard pur et fractions rationnelles quelconques via
+\cs{amTF}. Il \textbf{ne peut pas} (encore) sommer des branches en
+parallèle : $G_1+G_2$ doit être réduit à la main sous forme rationnelle
+puis passé à \cs{amTF} --- une syntaxe dédiée est à développer.
+
 \subsection{Installation}
 
 Déposer \texttt{amFRF.sty} dans un dossier visible de \TeX{} (par ex.

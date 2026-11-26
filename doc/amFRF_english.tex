@@ -60,6 +60,15 @@ The frequency sweep is uniformly logarithmic (\commandBox{omega min}/
 $\sim$8000 floating-point evaluations: \commandBox{abaque=true} takes
 about 10~s to compile.
 
+\paragraph[Can]{What the package can / cannot do}
+\cs{amSystem} composes blocks \textbf{in series} (product of complex
+responses). The package \textbf{can} chain gains, 1st/2nd orders,
+integrators, controllers (PI, PD, series and parallel PID, lead-lag),
+pure delay and arbitrary rational transfer functions via \cs{amTF}. It
+\textbf{cannot} (yet) sum parallel branches: $G_1+G_2$ must be reduced
+by hand to a rational form and passed to \cs{amTF} --- a dedicated
+syntax is to be developed.
+
 \subsection{Installation}
 
 Drop \texttt{amFRF.sty} anywhere \TeX{} can find it (e.g.
