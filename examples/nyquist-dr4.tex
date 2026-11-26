@@ -1,0 +1,14 @@
+% Lieu de Nyquist type Scilab : cercles M, cercle unite, miroir,
+% fleches de parcours et marques omega (FTBO agregation 2022, PILOT)
+\documentclass[margin=3mm]{standalone}
+\usepackage{amFRF}
+\begin{document}
+\amSystem[name=DReq]{\amTF[K=1, num={0.0028, 0, 0.00028}, den={0.2, 0.0276, 0.02, 0.00046, 0}]}
+\begin{amNyquist}[width=12cm,
+    xmin=-1.4, xmax=0, ymin=-0.2, ymax=0.2, y post scale=2,
+    omega min=0.045, omega max=3, unit circle, critical point,
+    grid db, mirror=true]
+    \amPlotSystem[name=DReq, ultra thick, blue, arrows,
+        omega marks={0.103, 0.118, 0.147, 0.282, 0.456}]
+\end{amNyquist}
+\end{document}

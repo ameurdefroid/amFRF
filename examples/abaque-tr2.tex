@@ -1,0 +1,12 @@
+% Abaque temps de reponse a 5% du second ordre : t_r * w_n = f(xi)
+\documentclass[margin=3mm]{standalone}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+\amAbaqueTRsecond[
+  width=9cm, height=6cm,
+  title={Temps de r\'eponse \`a 5\% --- second ordre},
+  xlabel={Amortissement $\xi$},
+  ylabel={$t_{r,5\%} \cdot \omega_n$}
+]
+\end{document}

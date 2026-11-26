@@ -1,0 +1,39 @@
+% Axes symboliques : premier ordre pedagogique annote (20 log K, 1/tau, -3 dB)
+\documentclass[margin=3mm]{standalone}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\colorlet{amColorGreen}{green!50!black}
+\begin{document}
+\def\K{10}
+\def\to{1}
+\begin{amBode}[xmin=0.01, xmax=100, samples=200, symbolic, axis sep=1cm]
+  \amSystem[name=Hsym]{ \amGain[K=\K] \amFirstOrder[type=pole, tau=\to] }
+  \begin{amGainAxis}[ymin=-20, ymax=30, ylabel={$A$ (dB)}, clip=false]
+    \amPlotSystem[name=Hsym, red, thick, mode=both,
+      asymptotic style={blue, thick}]
+    \node[blue, fill=white, fill opacity=0.5, text opacity=1,
+          anchor=south west, font=\small]
+      at (axis cs:0.01, {20*logten(\K)}) {$20\log K$};
+    \draw[dashed, very thick, amColorGreen]
+      (axis cs:{1/\to}, 30) -- (axis cs:{1/\to}, -20)
+      node[below, amColorGreen, fill=white, opacity=0.5, text opacity=1]
+        {$\frac{1}{\tau}$};
+    \draw[amColorGreen, very thick]
+      (axis cs:{1/\to}, {20*logten(\K)})
+      -- (axis cs:{1/\to}, {20*logten(\K)-3})
+      node[midway, right, amColorGreen, fill=white, opacity=0.5,
+           text opacity=1, font=\small] {$-3$~dB};
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-90, ymax=0, ylabel={$\varphi$ (deg)},
+      ytick={0,-45,-90}, yticklabels={$0$, $-45$, $-90$}, clip=false]
+    \amPlotSystem[name=Hsym, red, thick, mode=both,
+      asymptotic style={blue, thick}]
+    \draw[dashed, very thick, amColorGreen]
+      (axis cs:{1/\to}, 0) -- (axis cs:{1/\to}, -90)
+      node[below, amColorGreen, fill=white, fill opacity=0.5, text opacity=1]
+        {$\frac{1}{\tau}$};
+    \draw[dashed, very thick, amColorGreen]
+      (axis cs:0.01, -45) -- (axis cs:{1/\to}, -45);
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}

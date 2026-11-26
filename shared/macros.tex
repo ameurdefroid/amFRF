@@ -1,0 +1,339 @@
+% ============================================================
+% macros.tex -- presentation de la documentation amFRF
+% Adapté du macros.tex de biblioLiaisons3D2D (code LaTeX/TikZ
+% au lieu d'Asymptote).
+% ============================================================
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+
+\usepackage{graphicx}
+\usepackage[export]{adjustbox}
+\usepackage{lmodern}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, shapes, arrows.meta, shadows}
+\usepackage{multicol}
+
+\usepackage[left=2cm,right=2cm,top=2cm,bottom=2cm]{geometry}
+\raggedbottom
+\emergencystretch=1.5em
+
+\usepackage{listings}
+\usepackage[]{xcolor}
+
+\usepackage{expl3}
+\usepackage[most]{tcolorbox}
+
+\usepackage{enumitem}
+\usepackage{booktabs}
+
+\usepackage{imakeidx}
+\makeindex[name=C, title=Commandes, columns=2, options=-s ../shared/MEFindex.ist]
+\indexsetup{level=\section,toclevel=section}
+
+\usepackage{hyperref}
+\pdfstringdefDisableCommands{%
+  \def\cs#1{\textbackslash#1}%
+  \def\commandBox#1{#1}%
+  \def\codeBox#1{#1}%
+}
+
+\usepackage{amFRF}
+\usepackage{siunitx}
+
+% ------------------------------------------------------------
+% Style listings pour le code LaTeX/pgfplots amFRF
+% ------------------------------------------------------------
+\lstdefinestyle{frfStyle}{
+  language=TeX,
+  morekeywords={
+    amBode, amGainAxis, amPhaseAxis, amAxis, amBlack, amNyquist,
+    amSystem, amPlotSystem, amGain, amFirstOrder, amSecondOrder,
+    amIntegrator, amDelay, amPI, amPD, amPIDseries, amPIDparallel,
+    amLeadLag, amTF, amSum, amTime, amBodeSetup, amBlackSetup,
+    amNyquistSetup, amAbaqueTRsecond, addplot, node, draw
+  },
+  morekeywords=[2]{
+    name, mode, real, asymptotic, both, arrows, mirror, abaque,
+    grid, unit, circle, critical, point, samples, xmin, xmax,
+    ymin, ymax, omega, marks, legend, entry, style, symbolic,
+    K, tau, xi, type, pole, zero, T, Ti, Td, Kp, Ki, Kd, T1, T2,
+    num, den, n, width, height, sep, xlabel, ylabel, distance,
+    pos, tip, mark, label, values, gains, phases, labels,
+    ultra, thick, blue, red, black, green, dashed
+  },
+  keywordstyle=[2]\color{teal},
+  morekeywords=[3]{begin, end},
+  keywordstyle=[3]\color{purple},
+  aboveskip=0pt,
+  belowskip=0pt,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{olive},
+  stringstyle=\color{red},
+  showstringspaces=false,
+  breaklines=true,
+  postbreak=\mbox{\textcolor{gray}{$\hookrightarrow$}\space},
+  tabsize=4,
+  captionpos=b,
+  backgroundcolor=\color{blue!05},
+  numbers=left,
+  numberstyle=\tiny\color{gray}
+}
+
+% Variante sans numeros pour les petites signatures (env commande)
+\lstdefinestyle{frfStyleCmd}{
+  style=frfStyle,
+  numbers=none
+}
+
+\lstdefinestyle{frfStyleInLine}{
+  language=TeX,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{olive},
+  stringstyle=\color{red},
+  showstringspaces=false,
+  breaklines=true,
+  tabsize=4,
+  captionpos=b,
+  backgroundcolor=\color{blue!05},
+}
+
+\lstset{
+    literate=%
+        {à}{{\`a}}1
+        {â}{{\^a}}1
+        {ç}{{\c{c}}}1
+        {é}{{\'e}}1
+        {è}{{\`e}}1
+        {ê}{{\^e}}1
+        {î}{{\^i}}1
+        {ï}{{\"i}}1
+        {ô}{{\^o}}1
+        {ù}{{\`u}}1
+        {û}{{\^u}}1
+        {œ}{{\oe}}1
+        {«}{{\guillemotleft}}1
+        {»}{{\guillemotright}}1
+        {À}{{\`A}}1
+        {Â}{{\^A}}1
+        {Ç}{{\c{C}}}1
+        {É}{{\'E}}1
+        {È}{{\`E}}1
+        {Ê}{{\^E}}1
+        {Î}{{\^I}}1
+        {Ô}{{\^O}}1
+        {Ù}{{\`U}}1
+        {Û}{{\^U}}1
+        {Œ}{{\OE}}1
+}
+
+% ------------------------------------------------------------
+% Boites
+% ------------------------------------------------------------
+\newtcolorbox{exempleLiaisonBox}{
+enhanced,
+boxrule=0pt,frame hidden,
+borderline west={3pt}{-6pt}{green!75!black},
+colback=white,
+sharp corners,
+breakable,
+notitle,
+boxsep=1pt,
+top=0pt
+}
+
+\newtcolorbox{exempleBox}{
+enhanced,
+boxrule=0pt,frame hidden,
+borderline west={3pt}{-6pt}{purple!75!white},
+colback=purple!05!white,
+sharp corners,
+breakable,
+notitle,
+boxsep=1pt,
+top=0pt
+}
+
+% Commande en ligne (boite bleue compacte)
+% \commandBox{...} : code SANS sequence de controle (cle, valeur, expression)
+% \cs{nom}         : commande \nom
+% \codeBox{...}    : code contenant des \sequences (detokenize, non colore)
+\NewTotalTCBox{\commandBox}{ m }%
+{arc=0pt,
+on line,
+colframe=blue!05,
+colback=blue!05,
+left=0pt,
+right=0pt,
+top=0pt,
+bottom=0pt,
+boxsep=0pt}%
+{\lstinline[style=frfStyleInLine]&#1&}
+
+\NewTotalTCBox{\cs}{ m }%
+{arc=0pt,
+on line,
+colframe=blue!05,
+colback=blue!05,
+left=0pt,
+right=0pt,
+top=0pt,
+bottom=0pt,
+boxsep=0pt}%
+{\texttt{\textbackslash#1}}
+
+\NewTotalTCBox{\codeBox}{ m }%
+{arc=0pt,
+on line,
+colframe=blue!05,
+colback=blue!05,
+left=0pt,
+right=0pt,
+top=0pt,
+bottom=0pt,
+boxsep=0pt}%
+{\texttt{\detokenize{#1}}}
+
+% ------------------------------------------------------------
+% \listeParam{cle//description, cle//description, ...}
+% Liste des parametres sur 2 colonnes
+% (separateur // car les cles /stm contiennent des /)
+% ------------------------------------------------------------
+\ExplSyntaxOn
+\NewDocumentCommand{\listeParam}{ m }
+ {
+ \begin{multicols}{2}
+  \begin{itemize}
+  \clist_map_inline:nn { #1 }
+   {
+    \__assistant_parse_param:w ##1 \q_stop
+   }
+  \end{itemize}
+  \end{multicols}
+ }
+
+\cs_new_protected:Npn \__assistant_parse_param:w #1 // #2 \q_stop
+ {
+  \item \commandBox{#1}~:~#2
+ }
+\ExplSyntaxOff
+
+% ------------------------------------------------------------
+% Environnement "commande" : signature encadree + index auto
+% \begin{commande}{nom-indexe} ...signature... \end{commande}
+% ------------------------------------------------------------
+\tcbuselibrary{listings}
+\newtcblisting{commande}[1]{
+enhanced,
+notitle,
+before=\noindent,
+before skip=10pt plus 2pt,
+after skip=10pt plus 2pt,
+tcbox raise base,
+boxrule=0.pt,
+top=0.5mm,
+bottom=0.5mm,
+right=0mm,
+left=2mm,
+arc=0pt,
+boxsep=0pt,
+colframe=blue!05,
+colback=blue!05,
+overlay={\begin{tcbinvclipframe}\fill[blue!80] ([xshift=-4mm]frame.south west)
+    rectangle node[text=white, font=\sffamily\bfseries\tiny,rotate=90] {\docModuleTag} ([xshift=0mm]frame.north west);\end{tcbinvclipframe}},
+listing only,
+listing options={style=frfStyleCmd},
+  after=\index[C]{#1}%,
+    }
+
+% Environnement "codeSTM" : bloc de code encadre avec puce STM,
+% cassable proprement entre les lignes (contrairement a commande).
+\newtcblisting{codeSTM}{
+enhanced,
+notitle,
+before=\noindent,
+before skip=10pt plus 2pt,
+after skip=10pt plus 2pt,
+boxrule=0.pt,
+top=0.5mm,
+bottom=0.5mm,
+right=2mm,
+left=4mm,
+arc=0pt,
+boxsep=0pt,
+breakable,
+colframe=blue!05,
+colback=blue!05,
+overlay={\begin{tcbinvclipframe}\fill[blue!80] ([xshift=-4mm]frame.south west)
+    rectangle node[text=white, font=\sffamily\bfseries\tiny,rotate=90] {\docModuleTag} ([xshift=0mm]frame.north west);\end{tcbinvclipframe}},
+listing only,
+listing options={
+  style=frfStyle,
+  numbers=none
+  },
+}
+
+% ------------------------------------------------------------
+% Boite "dimensions" (tailles par defaut des pseudo-etats)
+% ------------------------------------------------------------
+\newtcolorbox{dimsBox}{
+enhanced,
+boxrule=0pt,frame hidden,
+borderline west={3pt}{-6pt}{cyan!75!white},
+colback=cyan!05!white,
+sharp corners,
+breakable,
+notitle,
+boxsep=1pt,
+top=1pt,
+bottom = 0pt
+}
+
+\newcommand{\dims}[2]{
+\begin{dimsBox}
+Dimensions. \lstinline[style=frfStyleInLine]{#1 : #2}.
+\end{dimsBox}
+}
+
+% ------------------------------------------------------------
+% \exempleDoc{<nom>}{<lastline>}
+% Affiche le code de examples/<nom>.tex (sans le preambule ni
+% \end{document}) pleine largeur, puis le rendu figures/<nom>.pdf
+% centre en dessous. La boite est cassable entre les lignes.
+% ------------------------------------------------------------
+\NewDocumentCommand{\exempleDoc}{ O{5} m m }{
+\begin{exempleLiaisonBox}
+\lstinputlisting[style=frfStyle,firstline=#1,lastline=#3]{../examples/#2.tex}
+\begin{center}
+\includegraphics[max width=\linewidth,max height=0.72\textheight]{../examples/#2.pdf}
+\end{center}
+\end{exempleLiaisonBox}
+}
+
+% ------------------------------------------------------------
+% \voirEx{label1, label2, ...}
+% Renvoi vers les exemples de la section 3 : "Exemples : §3.2 (p. 9), ..."
+% Chaque argument est un label ex:<nom> place dans stm.tex.
+% ------------------------------------------------------------
+\providecommand{\exLabel}{Exemples}% redefinir dans la doc anglaise
+\providecommand{\docModuleTag}{FRF}% badge des boites code/commande : redefinir avant \input{macros.tex}
+\ExplSyntaxOn
+\NewDocumentCommand{\voirEx}{ m }
+ {
+  \par\smallskip\noindent
+  {\small\emph{\exLabel~:}~
+   \seq_set_from_clist:Nn \l_tmpa_seq { #1 }
+   \seq_set_map:NNn \l_tmpb_seq \l_tmpa_seq
+     { \S\ref{ex:##1}~(p.~\pageref{ex:##1}) }
+   \seq_use:Nn \l_tmpb_seq { ,~ }.}
+ }
+\ExplSyntaxOff
+
+% \exRef{<label>} : renvoi inline "§X.Y p.~Z" vers un exemple de la section 3
+\newcommand{\exRef}[1]{\S\ref{ex:#1}~p.\pageref{ex:#1}}

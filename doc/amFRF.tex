@@ -1,0 +1,342 @@
+\documentclass[11pt,a4paper]{article}
+
+\newcommand{\docModuleTag}{FRF}
+\input{../shared/macros.tex}
+
+\author{Anthony Meurdefroid}
+\date{version 1.3.0}
+\title{Package \texttt{amFRF}\\
+       \large Frequency Response Framework --- Bode, Black-Nichols et
+       Nyquist en \LaTeX{} (expl3 + pgfplots)}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ================================================================
+\section{Description du package}
+% ================================================================
+
+\subsection{Que fait ce package ?}
+
+\paragraph[Obj]{Objectifs}
+\texttt{amFRF} est un framework de tracé de \textbf{réponses
+fréquentielles} directement en \LaTeX{}, écrit en expl3 au-dessus de
+pgfplots. Un système est décrit comme une \emph{chaîne de blocs}
+(\cs{amGain}, \cs{amFirstOrder}, \cs{amSecondOrder},
+\cs{amIntegrator}, \cs{amPI}, \cs{amPD}, \cs{amPIDseries},
+\cs{amPIDparallel}, \cs{amLeadLag}, \cs{amDelay}, \cs{amTF})
+déclarée une fois par \cs{amSystem}, puis tracée dans trois
+familles d'environnements :
+
+\begin{itemize}[nosep]
+  \item \commandBox{amBode} : diagramme de Bode (gain en dB et phase en
+        degrés, deux axes superposés), avec courbes réelles, asymptotes
+        ou les deux (\commandBox{mode=real|asymptotic|both}) ;
+  \item \commandBox{amBlack} : abaque de Black--Nichols (gain dB en
+        fonction de la phase), avec grille de Nichols en option ;
+  \item \commandBox{amNyquist} : lieu de Nyquist $\Im L$ vs $\Re L$,
+        cercle unité, point critique, cercles M et branche miroir.
+\end{itemize}
+
+\paragraph[Gnu]{Aucune dépendance externe}
+Tout est calculé en expl3 (module, phase déroulée, contours de
+l'abaque, cercles M, flèches, marques de fréquence) : \textbf{pas de
+gnuplot}, pas de \texttt{-shell-escape}, pas de fichiers temporaires.
+
+\paragraph[Mig]{Migration depuis \texttt{amBodegraph}}
+\texttt{amFRF} \textbf{remplace l'ancien package \texttt{amBodegraph}}
+(basé sur gnuplot). À partir de la v1.3.0, l'abaque de Black-Nichols —
+dernière fonctionnalité qui nécessitait gnuplot — est calculée
+analytiquement : \texttt{amBodegraph} est archivé dans
+\texttt{legacy/} et n'est plus maintenu. Voir §\ref{sec:migration}.
+
+\paragraph[Lim]{Limitations}
+Le balayage fréquentiel est logarithmique uniforme (\commandBox{omega
+min}/\commandBox{omega max} + \commandBox{samples}). L'abaque de
+Nichols demande $\sim$8000 évaluations flottantes : la compilation de
+\commandBox{abaque=true} prend environ 10~s.
+
+\subsection{Installation}
+
+Déposer \texttt{amFRF.sty} dans un dossier visible de \TeX{} (par ex.
+\texttt{texmf/tex/latex/amFRF/}) ou dans le dossier du document, puis :
+
+\begin{codeSTM}
+\usepackage{amFRF}
+\usepackage{siunitx} % requis par les labels par defaut (\unit)
+\end{codeSTM}
+
+% ================================================================
+\section{Diagramme de Bode}
+% ================================================================
+
+\subsection{Environnement \texttt{amBode}}
+
+\begin{commande}{amBode}
+\begin{amBode}[xmin=0.01, xmax=100, samples=200]
+  \begin{amGainAxis}[ymin=-20, ymax=40]
+    \amPlotSystem[name=G]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}
+    \amPlotSystem[name=G]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{commande}
+
+Clés de l'environnement (famille \commandBox{/amfrf/bode}) :
+\commandBox{xmin}, \commandBox{xmax} (bornes de pulsation, rad/s),
+\commandBox{samples}, \commandBox{width}, \commandBox{height axis},
+\commandBox{axis sep} (espace gain/phase), \commandBox{xlabel},
+\commandBox{gain ylabel}, \commandBox{phase ylabel},
+\commandBox{symbolic} (graduations symboliques pour annotation
+manuelle). Toute clé pgfplots inconnue est transmise aux deux axes.
+
+\subsection{Axes : \texttt{amGainAxis}, \texttt{amPhaseAxis}, \texttt{amAxis}}
+
+\begin{commande}{amGainAxis}
+\begin{amGainAxis}[ymin=-20, ymax=40, ytick distance=10] ... \end{amGainAxis}
+\begin{amPhaseAxis}[ymin=-200, ymax=20] ... \end{amPhaseAxis}
+\begin{amAxis}[<options pgfplots>] ... \end{amAxis}
+\end{commande}
+
+Chaque environnement est un axe pgfplots complet : toutes les clés
+pgfplots (\commandBox{ymin}, \commandBox{ymax},
+\commandBox{ytick distance}, \commandBox{grid}, \commandBox{minor tick
+num}...) sont acceptées. \cs{draw}, \cs{node} et \cs{addplot} restent
+utilisables dans l'axe.
+
+\subsection{Définition d'un système : \cs{amSystem}}
+
+\begin{commande}{amSystem}
+\amSystem[name=G]{
+  \amGain[K=10]
+  \amFirstOrder[tau=1]
+  \amSecondOrder[omega=10, xi=0.3]
+}
+\end{commande}
+
+Compose les blocs en série : le module se multiplie, la phase s'additionne.
+Les blocs disponibles :
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Commande} & \textbf{Fonction de transfert} & \textbf{Clés (défaut)} \\
+\midrule
+\cs{amGain} & $K$ & \commandBox{K} (1) \\
+\cs{amFirstOrder} & pôle $\frac{K}{1+\tau p}$,\ zéro $K(1+\tau p)$ &
+  \commandBox{K} (1), \commandBox{tau} (1), \commandBox{type}=\commandBox{pole|zero} \\
+\cs{amSecondOrder} & pôle $\frac{K\omega_n^2}{\omega_n^2+2\xi\omega_n p+p^2}$,\ zéro conjugué &
+  \commandBox{K} (1), \commandBox{omega} (1), \commandBox{xi} (1), \commandBox{type} \\
+\cs{amIntegrator} & $K\,p^{-n}$ ($n<0$ : dérivateur) & \commandBox{K} (1), \commandBox{n} (1) \\
+\cs{amDelay} & $e^{-j\omega T}$ & \commandBox{T} (0) \\
+\cs{amPI} & $K\bigl(1+\frac{1}{T_i p}\bigr)$ & \commandBox{K} (1), \commandBox{Ti} (1) \\
+\cs{amPD} & $K(1+T_d p)$ & \commandBox{K} (1), \commandBox{Td} (0) \\
+\cs{amPIDseries} & $K\bigl(1+\frac{1}{T_i p}\bigr)(1+T_d p)$ & \commandBox{K}, \commandBox{Ti}, \commandBox{Td} \\
+\cs{amPIDparallel} & $K_p+\frac{K_i}{p}+K_d p$ & \commandBox{Kp} (1), \commandBox{Ki} (0), \commandBox{Kd} (0) \\
+\cs{amLeadLag} & $K\,\frac{1+T_1 p}{1+T_2 p}$ & \commandBox{K} (1), \commandBox{T1} (1), \commandBox{T2} (1) \\
+\cs{amTF} & $K\,\frac{\mathrm{num}(p)}{\mathrm{den}(p)}$ &
+  \commandBox{K} (1), \commandBox{num}=$\{a_n,\dots,a_0\}$, \commandBox{den} (ordre MATLAB) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Tracé : \cs{amPlotSystem}}
+
+\begin{commande}{amPlotSystem}
+\amPlotSystem[name=G, ultra thick, blue, mode=both,
+              asymptotic style={densely dashed},
+              legend entry={$G(j\omega)$}]
+\end{commande}
+
+Options propres : \commandBox{name} (système),
+\commandBox{mode=real|asymptotic|both} (courbe réelle, asymptotes ou
+les deux), \commandBox{asymptotic style}, \commandBox{asymptotic
+legend}, \commandBox{legend entry}, \commandBox{samples}, plus les
+options de flèches et marques (§\ref{sec:fleches}). Toute autre option
+est passée à \cs{addplot}.
+
+\subsection{Paramètres globaux : \cs{amBodeSetup}}
+
+\begin{commande}{amBodeSetup}
+\amBodeSetup{width=\linewidth, height axis=6cm, xtick distance=10}
+\end{commande}
+
+Fixe les défauts de l'environnement \commandBox{amBode} pour tout le
+document ; les clés inconnues deviennent des défauts d'axe pgfplots
+persistants. Même mécanique pour \cs{amBlackSetup} et
+\cs{amNyquistSetup}.
+
+% ================================================================
+\section{Black--Nichols : \texttt{amBlack}}
+% ================================================================
+
+\begin{commande}{amBlack}
+\begin{amBlack}[xmin=-360, xmax=0, ymin=-30, ymax=20,
+                omega min=0.01, omega max=100, abaque=true]
+  \amPlotSystem[name=G, ultra thick]
+\end{amBlack}
+\end{commande}
+
+Gain en dB (ordonnée) en fonction de la phase en degrés (abscisse),
+paramétré par $\omega$. \textbf{Attention} : \commandBox{xmin}/
+\commandBox{xmax} sont les limites d'affichage en degrés de phase ;
+le balayage fréquentiel se règle par \commandBox{omega min} /
+\commandBox{omega max} et \commandBox{samples}.
+
+Clés propres : \commandBox{abaque=true|false} (grille de Nichols :
+contours iso-gain et iso-phase de $T=L/(1+L)$, calculés analytiquement
+par les cercles de Hall) ; \commandBox{abaque gains},
+\commandBox{abaque phases} (listes de valeurs) ; \commandBox{abaque
+samples} ; \commandBox{abaque gain style} / \commandBox{abaque phase
+style} ; \commandBox{abaque labels} / \commandBox{abaque label style}.
+\voirEx{blackabaque}
+
+% ================================================================
+\section{Lieu de Nyquist : \texttt{amNyquist}}
+% ================================================================
+
+\begin{commande}{amNyquist}
+\begin{amNyquist}[xmin=-2, xmax=1, ymin=-2, ymax=1,
+                  unit circle=true, grid db=true, mirror=true]
+  \amPlotSystem[name=G, ultra thick, arrows]
+\end{amNyquist}
+\end{commande}
+
+$\Im L$ en fonction de $\Re L$ (\commandBox{axis equal image} : les
+cercles en sont de vrais). Clés propres :
+
+\begin{itemize}[nosep]
+  \item \commandBox{unit circle} (+ \commandBox{unit circle style}) ;
+  \item \commandBox{critical point} (croix $(-1,0)$, styles
+        \commandBox{critical point style} / \commandBox{critical point
+        label style}, texte \commandBox{critical point label text}) ;
+  \item \commandBox{grid db} : cercles M de la boucle fermée
+        $T=L/(1+L)$ (0~dB = droite $\Re=-1/2$), valeurs
+        \commandBox{grid db values}, style \commandBox{grid db style},
+        étiquettes \commandBox{grid db labels} / \commandBox{grid db
+        label style} (sommet des cercles dB$>0$, base des cercles
+        dB$<0$) ;
+  \item \commandBox{mirror} : branche conjuguée $L(-j\omega)$
+        (\commandBox{mirror style}).
+\end{itemize}
+\voirEx{nyquistdr4}
+
+% ================================================================
+\section{Flèches de parcours et marques de fréquence}
+\label{sec:fleches}
+% ================================================================
+
+Sur \cs{amPlotSystem}, pour tous les axes (Bode, Black, Nyquist) :
+
+\begin{itemize}[nosep]
+  \item \commandBox{arrows=true|false} : flèches dans le sens des
+        $\omega$ croissants (segments tangents évalués, style hérité
+        de la courbe) ; positions \commandBox{arrow pos} (fractions
+        0--1), pointe \commandBox{arrow tip}. Sur la branche miroir,
+        le sens est celui des $\omega'=-\omega$ croissants ;
+        \commandBox{mirror arrows=false} ne flèche que la branche
+        $\omega>0$ ;
+  \item \commandBox{omega marks=\{w1,w2,...\}} : marque chaque
+        pulsation avec sa valeur (évaluation exacte, déroulement de
+        phase correct) ; \commandBox{omega mark style},
+        \commandBox{omega label style}, \commandBox{omega mark labels}.
+\end{itemize}
+
+% ================================================================
+\section{Abaques de réponse temporelle}
+% ================================================================
+
+\begin{commande}{amAbaqueTRsecond}
+\amAbaqueTRsecond[width=9cm, height=6cm]
+\end{commande}
+
+Abaque $t_{r,5\%}\cdot\omega_n$ en fonction de l'amortissement $\xi$
+(échelles log). Accepte toute clé pgfplots. \voirEx{abaquetr2}
+
+% ================================================================
+\section{Exemples compilés}
+% ================================================================
+
+Les fichiers standalone de \texttt{examples/} produisent les figures
+ci-dessous (code affiché = code compilé).
+
+\subsection{Bode minimal}
+\label{ex:bodeminimal}
+\exempleDoc[6]{bode-minimal}{18}
+
+\subsection{Second ordre : amortissements}
+\label{ex:bodeso}
+\exempleDoc[6]{bode-second-order}{20}
+
+\subsection{Retard pur}
+\label{ex:bodedelay}
+\exempleDoc[6]{bode-delay}{17}
+
+\subsection{Réel + asymptotes}
+\label{ex:bodeasymp}
+\exempleDoc[6]{bode-asymptotes}{27}
+
+\subsection{Axes symboliques}
+\label{ex:bodesym}
+\exempleDoc[7]{bode-symbolic}{38}
+
+\subsection{Nyquist type Scilab (cercles M, miroir, flèches)}
+\label{ex:nyquistdr4}
+\exempleDoc[6]{nyquist-dr4}{13}
+
+\subsection{Black--Nichols avec abaque}
+\label{ex:blackabaque}
+\exempleDoc[7]{black-abaque}{12}
+
+\subsection{Abaque temps de réponse}
+\label{ex:abaquetr2}
+\exempleDoc[6]{abaque-tr2}{11}
+
+% ================================================================
+\section{Migration depuis \texttt{amBodegraph}}
+\label{sec:migration}
+% ================================================================
+
+\texttt{amBodegraph} (v1.01, dossier \texttt{legacy/}) traçait les
+diagrammes via gnuplot invoqué par \texttt{-shell-escape}. \texttt{amFRF}
+en reprend tous les usages sans aucune dépendance :
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{\texttt{amBodegraph}} & \textbf{Équivalent \texttt{amFRF}} \\
+\midrule
+Bode réel + asymptotique & \commandBox{amBode} +
+  \commandBox{mode=both} \\
+Black / abaque de Nichols (gnuplot) & \commandBox{amBlack[abaque=true]}
+  (analytique) \\
+macros \cs{semilog}, \cs{OrdBode}, \cs{Unites} & axes pgfplots natifs \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Avantage décisif : fini les fichiers \texttt{.gnuplot}/\texttt{.table},
+le shell-escape et la dépendance à un exécutable externe --- un seul
+\codeBox{\usepackage{amFRF}} suffit.
+
+% ================================================================
+\section{Messages de diagnostic}
+% ================================================================
+
+\begin{itemize}[nosep]
+  \item système inconnu : \commandBox{name} inexistant $\to$ erreur
+        explicite listant les systèmes définis ;
+  \item \commandBox{mode=asymptotic} sur \commandBox{amBlack}/
+        \commandBox{amNyquist} : ignoré avec avertissement ;
+  \item $K=0$ : avertissement unique (courbe à $-\infty$~dB supprimée) ;
+  \item clé inconnue : transmise à pgfplots (erreur pgfplots standard
+        si réellement invalide).
+\end{itemize}
+
+\printindex[C]
+
+\end{document}

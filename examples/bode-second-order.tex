@@ -1,0 +1,21 @@
+% Second ordre : comparaison des amortissements xi = 0.1 / 0.5 / 1.0
+\documentclass[margin=3mm]{standalone}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+\begin{amBode}[xmin=0.1, xmax=1000, samples=200]
+  \amSystem[name=SO1]{ \amSecondOrder[K=1, omega=10, xi=0.1] }
+  \amSystem[name=SO2]{ \amSecondOrder[K=1, omega=10, xi=0.5] }
+  \amSystem[name=SO3]{ \amSecondOrder[K=1, omega=10, xi=1.0] }
+  \begin{amGainAxis}[ymin=-60, ymax=30]
+    \amPlotSystem[name=SO1, blue,  thick, legend entry={$\xi=0{,}1$}]
+    \amPlotSystem[name=SO2, red,   thick, legend entry={$\xi=0{,}5$}]
+    \amPlotSystem[name=SO3, black, thick, legend entry={$\xi=1{,}0$}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-190, ymax=10, ytick distance=45]
+    \amPlotSystem[name=SO1, blue,  thick]
+    \amPlotSystem[name=SO2, red,   thick]
+    \amPlotSystem[name=SO3, black, thick]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}

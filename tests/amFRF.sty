@@ -5,7 +5,7 @@
 % Historique des versions
 % =======================
 %
-% v1.3 (2026-10-28) — version courante
+% v1.3.0 (2026-11-26) — version courante
 %   - NEW: amBlack environment — abaque de Black(-Nichols): courbe de
 %          gain (dB) en fonction de la phase (deg), parametree par omega.
 %          Optional "abaque=true" draws the Nichols grid (iso-gain and
@@ -146,13 +146,14 @@
 
 \NeedsTeXFormat{LaTeX2e}[2020-02-02]
 \RequirePackage{expl3}
-\ProvidesExplPackage{amFRF}{2026-10-28}{1.3}{A Frequency Response Framework}
+\ProvidesExplPackage{amFRF}{2026-11-26}{1.3.0}{A Frequency Response Framework}
 
 \RequirePackage{xparse}
 
 % PGFPlots and TikZ require standard catcodes (spaces must be significant).
 \ExplSyntaxOff
 \RequirePackage{pgfplots}
+\RequirePackage{siunitx}
 \pgfplotsset{compat=1.18}
 
 

@@ -1,0 +1,338 @@
+\documentclass[11pt,a4paper]{article}
+
+\newcommand{\docModuleTag}{FRF}
+\input{../shared/macros.tex}
+\renewcommand{\exLabel}{Examples}
+
+\author{Anthony Meurdefroid}
+\date{version 1.3.0}
+\title{Package \texttt{amFRF}\\
+       \large Frequency Response Framework --- Bode, Black-Nichols and
+       Nyquist plots in \LaTeX{} (expl3 + pgfplots)}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ================================================================
+\section{Package description}
+% ================================================================
+
+\subsection{What does this package do?}
+
+\paragraph[Obj]{Goals}
+\texttt{amFRF} is a frequency-response plotting framework written in
+expl3 on top of pgfplots. A system is declared once as a
+\emph{chain of blocks} (\cs{amGain}, \cs{amFirstOrder},
+\cs{amSecondOrder}, \cs{amIntegrator}, \cs{amPI}, \cs{amPD},
+\cs{amPIDseries}, \cs{amPIDparallel}, \cs{amLeadLag}, \cs{amDelay},
+\cs{amTF}) with \cs{amSystem}, then plotted in three environment
+families:
+
+\begin{itemize}[nosep]
+  \item \commandBox{amBode}: Bode plot (gain in dB, phase in degrees,
+        two stacked axes) --- real curve, asymptotes or both
+        (\commandBox{mode=real|asymptotic|both});
+  \item \commandBox{amBlack}: Black--Nichols chart (dB gain vs phase),
+        optional analytic Nichols grid;
+  \item \commandBox{amNyquist}: Nyquist locus $\Im L$ vs $\Re L$ ---
+        unit circle, critical point, M-circles, mirror branch.
+\end{itemize}
+
+\paragraph[Gnu]{No external dependency}
+Everything is computed in expl3 (magnitude, unwrapped phase, abacus
+contours, M-circles, arrows, frequency marks): \textbf{no gnuplot},
+no \texttt{-shell-escape}, no temporary files.
+
+\paragraph[Mig]{Migrating from \texttt{amBodegraph}}
+\texttt{amFRF} \textbf{supersedes the former gnuplot-based package
+\texttt{amBodegraph}}. Since v1.3.0, the Black--Nichols chart --- the
+last feature that needed gnuplot --- is computed analytically;
+\texttt{amBodegraph} is archived in \texttt{legacy/} and no longer
+maintained. See §\ref{sec:migration}.
+
+\paragraph[Lim]{Limitations}
+The frequency sweep is uniformly logarithmic (\commandBox{omega min}/
+\commandBox{omega max} + \commandBox{samples}). The Nichols grid needs
+$\sim$8000 floating-point evaluations: \commandBox{abaque=true} takes
+about 10~s to compile.
+
+\subsection{Installation}
+
+Drop \texttt{amFRF.sty} anywhere \TeX{} can find it (e.g.
+\texttt{texmf/tex/latex/amFRF/}) or next to your document, then:
+
+\begin{codeSTM}
+\usepackage{amFRF}
+\usepackage{siunitx} % needed by the default axis labels (\unit)
+\end{codeSTM}
+
+% ================================================================
+\section{Bode plot}
+% ================================================================
+
+\subsection{The \texttt{amBode} environment}
+
+\begin{commande}{amBode}
+\begin{amBode}[xmin=0.01, xmax=100, samples=200]
+  \begin{amGainAxis}[ymin=-20, ymax=40]
+    \amPlotSystem[name=G]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}
+    \amPlotSystem[name=G]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{commande}
+
+Environment keys (family \commandBox{/amfrf/bode}):
+\commandBox{xmin}, \commandBox{xmax} (pulsation bounds, rad/s),
+\commandBox{samples}, \commandBox{width}, \commandBox{height axis},
+\commandBox{axis sep} (gain/phase gap), \commandBox{xlabel},
+\commandBox{gain ylabel}, \commandBox{phase ylabel},
+\commandBox{symbolic} (symbolic ticks for manual annotation). Any
+unknown pgfplots key is forwarded to both axes.
+
+\subsection{Axes: \texttt{amGainAxis}, \texttt{amPhaseAxis}, \texttt{amAxis}}
+
+\begin{commande}{amGainAxis}
+\begin{amGainAxis}[ymin=-20, ymax=40, ytick distance=10] ... \end{amGainAxis}
+\begin{amPhaseAxis}[ymin=-200, ymax=20] ... \end{amPhaseAxis}
+\begin{amAxis}[<pgfplots options>] ... \end{amAxis}
+\end{commande}
+
+Each environment is a full pgfplots axis: every pgfplots key
+(\commandBox{ymin}, \commandBox{ymax}, \commandBox{ytick distance},
+\commandBox{grid}, \commandBox{minor tick num}...) is accepted, and
+\cs{draw}, \cs{node}, \cs{addplot} can be used inside.
+
+\subsection{Defining a system: \cs{amSystem}}
+
+\begin{commande}{amSystem}
+\amSystem[name=G]{
+  \amGain[K=10]
+  \amFirstOrder[tau=1]
+  \amSecondOrder[omega=10, xi=0.3]
+}
+\end{commande}
+
+Blocks are composed in series (magnitudes multiply, phases add).
+Available blocks:
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Command} & \textbf{Transfer function} & \textbf{Keys (default)} \\
+\midrule
+\cs{amGain} & $K$ & \commandBox{K} (1) \\
+\cs{amFirstOrder} & pole $\frac{K}{1+\tau p}$,\ zero $K(1+\tau p)$ &
+  \commandBox{K} (1), \commandBox{tau} (1), \commandBox{type}=\commandBox{pole|zero} \\
+\cs{amSecondOrder} & pole $\frac{K\omega_n^2}{\omega_n^2+2\xi\omega_n p+p^2}$,\ conj. zero &
+  \commandBox{K} (1), \commandBox{omega} (1), \commandBox{xi} (1), \commandBox{type} \\
+\cs{amIntegrator} & $K\,p^{-n}$ ($n<0$: differentiator) & \commandBox{K} (1), \commandBox{n} (1) \\
+\cs{amDelay} & $e^{-j\omega T}$ & \commandBox{T} (0) \\
+\cs{amPI} & $K\bigl(1+\frac{1}{T_i p}\bigr)$ & \commandBox{K} (1), \commandBox{Ti} (1) \\
+\cs{amPD} & $K(1+T_d p)$ & \commandBox{K} (1), \commandBox{Td} (0) \\
+\cs{amPIDseries} & $K\bigl(1+\frac{1}{T_i p}\bigr)(1+T_d p)$ & \commandBox{K}, \commandBox{Ti}, \commandBox{Td} \\
+\cs{amPIDparallel} & $K_p+\frac{K_i}{p}+K_d p$ & \commandBox{Kp} (1), \commandBox{Ki} (0), \commandBox{Kd} (0) \\
+\cs{amLeadLag} & $K\,\frac{1+T_1 p}{1+T_2 p}$ & \commandBox{K} (1), \commandBox{T1} (1), \commandBox{T2} (1) \\
+\cs{amTF} & $K\,\frac{\mathrm{num}(p)}{\mathrm{den}(p)}$ &
+  \commandBox{K} (1), \commandBox{num}=$\{a_n,\dots,a_0\}$, \commandBox{den} (MATLAB order) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Plotting: \cs{amPlotSystem}}
+
+\begin{commande}{amPlotSystem}
+\amPlotSystem[name=G, ultra thick, blue, mode=both,
+              asymptotic style={densely dashed},
+              legend entry={$G(j\omega)$}]
+\end{commande}
+
+Own keys: \commandBox{name} (system), \commandBox{mode=real|asymptotic|both},
+\commandBox{asymptotic style}, \commandBox{asymptotic legend},
+\commandBox{legend entry}, \commandBox{samples}, plus arrow and mark
+options (§\ref{sec:arrows}). Any other option is passed to \cs{addplot}.
+
+\subsection{Global defaults: \cs{amBodeSetup}}
+
+\begin{commande}{amBodeSetup}
+\amBodeSetup{width=\linewidth, height axis=6cm, xtick distance=10}
+\end{commande}
+
+Sets \commandBox{amBode} defaults for the whole document; unknown keys
+become persistent pgfplots axis defaults. Same mechanism for
+\cs{amBlackSetup} and \cs{amNyquistSetup}.
+
+% ================================================================
+\section{Black--Nichols chart: \texttt{amBlack}}
+% ================================================================
+
+\begin{commande}{amBlack}
+\begin{amBlack}[xmin=-360, xmax=0, ymin=-30, ymax=20,
+                omega min=0.01, omega max=100, abaque=true]
+  \amPlotSystem[name=G, ultra thick]
+\end{amBlack}
+\end{commande}
+
+Gain in dB (y) vs phase in degrees (x), parametrised by $\omega$.
+\textbf{Note}: \commandBox{xmin}/\commandBox{xmax} are \emph{display}
+limits in degrees of phase; the frequency sweep is set by
+\commandBox{omega min} / \commandBox{omega max} and
+\commandBox{samples}.
+
+Own keys: \commandBox{abaque=true|false} (Nichols grid: iso-gain and
+iso-phase contours of the closed loop $T=L/(1+L)$, computed
+analytically through Hall circles); \commandBox{abaque gains},
+\commandBox{abaque phases} (value lists); \commandBox{abaque samples};
+\commandBox{abaque gain style} / \commandBox{abaque phase style};
+\commandBox{abaque labels} / \commandBox{abaque label style}.
+\voirEx{blackabaque}
+
+% ================================================================
+\section{Nyquist locus: \texttt{amNyquist}}
+% ================================================================
+
+\begin{commande}{amNyquist}
+\begin{amNyquist}[xmin=-2, xmax=1, ymin=-2, ymax=1,
+                  unit circle=true, grid db=true, mirror=true]
+  \amPlotSystem[name=G, ultra thick, arrows]
+\end{amNyquist}
+\end{commande}
+
+$\Im L$ vs $\Re L$ (\commandBox{axis equal image}: circles are true
+circles). Own keys:
+
+\begin{itemize}[nosep]
+  \item \commandBox{unit circle} (+ \commandBox{unit circle style});
+  \item \commandBox{critical point} (cross at $(-1,0)$, styles
+        \commandBox{critical point style} / \commandBox{critical point
+        label style}, text \commandBox{critical point label text});
+  \item \commandBox{grid db}: M-circles of the closed loop
+        $T=L/(1+L)$ (0~dB degenerates to the line $\Re=-1/2$),
+        \commandBox{grid db values}, \commandBox{grid db style},
+        labels \commandBox{grid db labels} / \commandBox{grid db label
+        style} (top of positive-dB circles, bottom of negative-dB
+        ones);
+  \item \commandBox{mirror}: conjugate branch $L(-j\omega)$
+        (\commandBox{mirror style}).
+\end{itemize}
+\voirEx{nyquistdr4}
+
+% ================================================================
+\section{Direction arrows and frequency marks}
+\label{sec:arrows}
+% ================================================================
+
+On \cs{amPlotSystem}, on every axis type (Bode, Black, Nyquist):
+
+\begin{itemize}[nosep]
+  \item \commandBox{arrows=true|false}: direction arrows in the sense
+        of increasing $\omega$ (evaluated tangent chords, inheriting
+        the curve style); positions \commandBox{arrow pos} (0--1
+        fractions), tip \commandBox{arrow tip}. On the mirror branch
+        arrows follow increasing $\omega'=-\omega$;
+        \commandBox{mirror arrows=false} arrows only the $\omega>0$
+        branch;
+  \item \commandBox{omega marks=\{w1,w2,...\}}: marks each pulsation
+        with its value (exact evaluation, correct phase unwrapping);
+        \commandBox{omega mark style}, \commandBox{omega label style},
+        \commandBox{omega mark labels}.
+\end{itemize}
+
+% ================================================================
+\section{Time-response charts}
+% ================================================================
+
+\begin{commande}{amAbaqueTRsecond}
+\amAbaqueTRsecond[width=9cm, height=6cm]
+\end{commande}
+
+$t_{r,5\%}\cdot\omega_n$ chart vs damping ratio $\xi$ (log scales).
+Accepts any pgfplots key. \voirEx{abaquetr2}
+
+% ================================================================
+\section{Compiled examples}
+% ================================================================
+
+The standalone files in \texttt{examples/} produce the figures below
+(displayed code = compiled code).
+
+\subsection{Minimal Bode plot}
+\label{ex:bodeminimal}
+\exempleDoc[6]{bode-minimal}{18}
+
+\subsection{Second order: damping ratios}
+\label{ex:bodeso}
+\exempleDoc[6]{bode-second-order}{20}
+
+\subsection{Pure delay}
+\label{ex:bodedelay}
+\exempleDoc[6]{bode-delay}{17}
+
+\subsection{Real curve + asymptotes}
+\label{ex:bodeasymp}
+\exempleDoc[6]{bode-asymptotes}{27}
+
+\subsection{Symbolic axes}
+\label{ex:bodesym}
+\exempleDoc[7]{bode-symbolic}{38}
+
+\subsection{Scilab-style Nyquist (M-circles, mirror, arrows)}
+\label{ex:nyquistdr4}
+\exempleDoc[6]{nyquist-dr4}{13}
+
+\subsection{Black--Nichols with grid}
+\label{ex:blackabaque}
+\exempleDoc[7]{black-abaque}{12}
+
+\subsection{Settling-time chart}
+\label{ex:abaquetr2}
+\exempleDoc[6]{abaque-tr2}{11}
+
+% ================================================================
+\section{Migrating from \texttt{amBodegraph}}
+\label{sec:migration}
+% ================================================================
+
+\texttt{amBodegraph} (v1.01, in \texttt{legacy/}) drew its plots
+through gnuplot invoked via \texttt{-shell-escape}. \texttt{amFRF}
+covers every use case with no external dependency:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{\texttt{amBodegraph}} & \textbf{\texttt{amFRF} equivalent} \\
+\midrule
+Real + asymptotic Bode & \commandBox{amBode} +
+  \commandBox{mode=both} \\
+Black / Nichols chart (gnuplot) & \commandBox{amBlack[abaque=true]}
+  (analytic) \\
+\cs{semilog}, \cs{OrdBode}, \cs{Unites} macros & native pgfplots axes \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Decisive advantage: no more \texttt{.gnuplot}/\texttt{.table} files,
+no shell-escape, no external executable --- a single
+\codeBox{\usepackage{amFRF}} is enough.
+
+% ================================================================
+\section{Diagnostic messages}
+% ================================================================
+
+\begin{itemize}[nosep]
+  \item unknown system: \commandBox{name} not defined $\to$ explicit
+        error listing defined systems;
+  \item \commandBox{mode=asymptotic} on \commandBox{amBlack}/
+        \commandBox{amNyquist}: ignored with a warning;
+  \item $K=0$: single warning ($-\infty$~dB curve dropped);
+  \item unknown key: forwarded to pgfplots (standard pgfplots error
+        if actually invalid).
+\end{itemize}
+
+\printindex[C]
+
+\end{document}

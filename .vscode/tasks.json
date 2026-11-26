@@ -1,0 +1,32 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "pdflatex",
+            "type": "shell",
+            "command": "pdflatex",
+            "options": {
+                "cwd": "${fileDirname}"
+            },
+            "args": [
+                "-interaction=nonstopmode",
+                "-halt-on-error",
+                "${file}"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "run-tests",
+            "type": "shell",
+            "command": "tests\run-tests.bat",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        }
+    ]
+}

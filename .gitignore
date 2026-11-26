@@ -17,3 +17,28 @@
 *.snm
 *.vrb
 *.bak
+*.listing
+*.dvi
+*.gz
+
+# tests: local sty copy + renders
+tests/amFRF.sty
+tests/*.pdf
+tests/*.png
+tests/*.out
+
+# examples renders keep pdf+png (gallery) but drop aux
+examples/*.aux
+examples/*.log
+examples/*.out
+
+# doc renders keep pdf but drop aux/index scratch
+doc/*.aux
+doc/*.log
+doc/*.out
+doc/*.idx
+doc/*.ilg
+doc/*.ind
+doc/*.toc
+doc/*.listing
+doc/docpg*.png

@@ -1,0 +1,13 @@
+% Diagramme de Black-Nichols : gain (dB) vs phase (deg) + abaque
+% analytique de la boucle fermee T = L/(1+L) -- aucun gnuplot.
+\documentclass[margin=3mm]{standalone}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+\amSystem[name=Gblack]{\amIntegrator[K=1]\amLeadLag[T1=12,T2=1.2]}
+\begin{amBlack}[xmin=-360, xmax=0, ymin=-30, ymax=20,
+    omega min=0.01, omega max=100, abaque=true]
+    \amPlotSystem[name=Gblack, ultra thick, red, arrows,
+        omega marks={0.1,0.5,1}]
+\end{amBlack}
+\end{document}

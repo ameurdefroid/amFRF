@@ -1,0 +1,18 @@
+% Retard pur : |H|=1, phase exacte -w*T*180/pi (sans ambiguite de depliage)
+\documentclass[margin=3mm]{standalone}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+\begin{amBode}[xmin=0.1, xmax=100, samples=50]
+  \amSystem[name=Del1]{ \amDelay[T=0.05] }
+  \amSystem[name=Del2]{ \amDelay[T=0.2]  }
+  \begin{amGainAxis}[ymin=-2, ymax=2]
+    \amPlotSystem[name=Del1, blue,  thick, legend entry={$T=0{,}05$\,s}]
+    \amPlotSystem[name=Del2, red,   thick, legend entry={$T=0{,}20$\,s}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-1200, ymax=20, ytick distance=200]
+    \amPlotSystem[name=Del1, blue,  thick]
+    \amPlotSystem[name=Del2, red,   thick]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}

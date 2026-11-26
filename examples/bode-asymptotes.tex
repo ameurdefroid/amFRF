@@ -1,0 +1,28 @@
+% mode=real / asymptotic / both : courbe reelle et asymptotes en un trace
+\documentclass[margin=3mm]{standalone}
+\usepackage{amFRF}
+\usepackage{siunitx}
+\begin{document}
+\begin{amBode}[xmin=0.01, xmax=1000, samples=100]
+  \amSystem[name=H1]{ \amGain[K=10] \amFirstOrder[tau=1] }
+  \amSystem[name=H2]{ \amIntegrator[K=2] \amFirstOrder[tau=1] }
+  \amSystem[name=PI]{ \amPI[K=2, Ti=1] }
+  \begin{amGainAxis}[ymin=-60, ymax=60]
+    \amPlotSystem[name=H1, blue, thick, mode=both,
+      legend entry={$10/(1+p)$, both}]
+    \amPlotSystem[name=H2, red, thick, mode=asymptotic,
+      legend entry={$2/(p(1+p))$, asymptotic}]
+    \amPlotSystem[name=PI, green!60!black, thick, mode=both,
+      asymptotic legend=true,
+      asymptotic style={loosely dashed, green!60!black},
+      legend entry={PI, asymptotic legend}]
+  \end{amGainAxis}
+  \begin{amPhaseAxis}[ymin=-200, ymax=20]
+    \amPlotSystem[name=H1, blue, thick, mode=both]
+    \amPlotSystem[name=H2, red, thick, mode=asymptotic]
+    \amPlotSystem[name=PI, green!60!black, thick, mode=both,
+      asymptotic legend=true,
+      asymptotic style={loosely dashed, green!60!black}]
+  \end{amPhaseAxis}
+\end{amBode}
+\end{document}
