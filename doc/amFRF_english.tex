@@ -46,12 +46,13 @@ Everything is computed in expl3 (magnitude, unwrapped phase, abacus
 contours, M-circles, arrows, frequency marks): \textbf{no gnuplot},
 no \texttt{-shell-escape}, no temporary files.
 
-\paragraph[Mig]{Migrating from \texttt{amBodegraph}}
-\texttt{amFRF} \textbf{supersedes the former gnuplot-based package
-\texttt{amBodegraph}}. Since v1.3.0, the Black--Nichols chart --- the
-last feature that needed gnuplot --- is computed analytically;
-\texttt{amBodegraph} is archived in \texttt{legacy/} and no longer
-maintained. See §\ref{sec:migration}.
+\paragraph[Mig]{Origin: \texttt{bodegraph} (CTAN)}
+\texttt{amFRF} \textbf{rewrites the features of the CTAN
+\texttt{bodegraph} package} (\texttt{ctan.org/pkg/bodegraph}): a very
+good package, but driven by gnuplot through \texttt{-shell-escape} and
+plagued by layout flaws. Everything is redone here in pgfplots +
+pgfkeys/TikZ keys. A slightly modified local copy is archived in
+\texttt{legacy/} and no longer maintained. See §\ref{sec:migration}.
 
 \paragraph[Lim]{Limitations}
 The frequency sweep is uniformly logarithmic (\commandBox{omega min}/
@@ -293,18 +294,20 @@ The standalone files in \texttt{examples/} produce the figures below
 \exempleDoc[6]{abaque-tr2}{11}
 
 % ================================================================
-\section{Migrating from \texttt{amBodegraph}}
+\section{Migrating from \texttt{bodegraph}}
 \label{sec:migration}
 % ================================================================
 
-\texttt{amBodegraph} (v1.01, in \texttt{legacy/}) drew its plots
-through gnuplot invoked via \texttt{-shell-escape}. \texttt{amFRF}
-covers every use case with no external dependency:
+The CTAN \texttt{bodegraph} package drew its plots through gnuplot
+invoked via \texttt{-shell-escape} (generating \texttt{.gnuplot}/
+\texttt{.table} files at each run). A slightly modified local copy
+(v1.01) is kept in the \texttt{legacy/} folder. \texttt{amFRF} covers
+every use case in pure pgfkeys/pgfplots, with no external dependency:
 
 \begin{center}
 \begin{tabular}{@{}ll@{}}
 \toprule
-\textbf{\texttt{amBodegraph}} & \textbf{\texttt{amFRF} equivalent} \\
+\textbf{\texttt{bodegraph}} & \textbf{\texttt{amFRF} equivalent} \\
 \midrule
 Real + asymptotic Bode & \commandBox{amBode} +
   \commandBox{mode=both} \\

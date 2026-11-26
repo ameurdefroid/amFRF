@@ -23,9 +23,10 @@
   `run-tests.bat`.
 
 ### Changed
-- **amBodegraph is superseded**: the gnuplot-based package is archived
-  in `legacy/` — `amBlack[abaque=true]` replaces the last feature that
-  required gnuplot.
+- **`bodegraph` (CTAN) superseded**: `amFRF` rewrites the features of the
+  gnuplot-based `bodegraph` package in pure pgfplots/expl3. A local
+  modified copy is archived in `legacy/` —
+  `amBlack[abaque=true]` replaces the last feature that required gnuplot.
 - Nyquist `grid db` labels now sit at the top of positive-dB circles and
   at the bottom of negative-dB ones (were: mid-figure on the real axis,
   off-window for negative dB).

@@ -11,13 +11,16 @@
 *Package LaTeX en expl3 + pgfplots pour tracer des **réponses fréquentielles** — Bode, Black–Nichols et Nyquist — directement dans vos documents, **sans outil externe** (ni gnuplot, ni shell-escape).*
 
 > [!IMPORTANT]
-> **Successeur d'`amBodegraph`** : l'ancien package basé sur gnuplot est
-> remplacé et archivé dans `legacy/`. Depuis la v1.3.0, l'abaque de
-> Black–Nichols — dernière fonctionnalité qui nécessitait gnuplot — est
-> calculé **analytiquement** en expl3 (cercles de Hall). /
-> *`amBodegraph` successor: the old gnuplot-based package is superseded
-> and archived in `legacy/` — everything is now computed analytically
-> in pure expl3.*
+> **Réécriture de [`bodegraph`](https://ctan.org/pkg/bodegraph)** : ce
+> package du CTAN (excellent, mais basé sur gnuplot et souffrant de
+> défauts de mise en page) est entièrement réimplémenté ici en
+> pgfplots + clés pgfkeys/TikZ. Une copie locale modifiée est archivée
+> dans `legacy/` — depuis la v1.3.0, l'abaque de Black–Nichols,
+> dernière fonctionnalité qui nécessitait gnuplot, est calculé
+> **analytiquement** en expl3 (cercles de Hall). /
+> *A rewrite of the CTAN `bodegraph` package (gnuplot-driven): all its
+> features reimplemented in pgfplots + pgfkeys/TikZ keys — everything is
+> now computed analytically in pure expl3.*
 
 ## Table of contents / Sommaire
 

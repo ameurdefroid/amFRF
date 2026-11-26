@@ -46,12 +46,14 @@ Tout est calculé en expl3 (module, phase déroulée, contours de
 l'abaque, cercles M, flèches, marques de fréquence) : \textbf{pas de
 gnuplot}, pas de \texttt{-shell-escape}, pas de fichiers temporaires.
 
-\paragraph[Mig]{Migration depuis \texttt{amBodegraph}}
-\texttt{amFRF} \textbf{remplace l'ancien package \texttt{amBodegraph}}
-(basé sur gnuplot). À partir de la v1.3.0, l'abaque de Black-Nichols —
-dernière fonctionnalité qui nécessitait gnuplot — est calculée
-analytiquement : \texttt{amBodegraph} est archivé dans
-\texttt{legacy/} et n'est plus maintenu. Voir §\ref{sec:migration}.
+\paragraph[Mig]{Origine : \texttt{bodegraph} (CTAN)}
+\texttt{amFRF} \textbf{réécrit les fonctionnalités du package
+\texttt{bodegraph} du CTAN} (\texttt{ctan.org/pkg/bodegraph}) :
+excellent conceptuellement mais basé sur gnuplot invoqué par
+\texttt{-shell-escape} et souffrant de défauts de mise en page. Ici,
+tout est refait en pgfplots + clés pgfkeys/TikZ. Une copie légèrement
+Une copie locale légèrement modifiée est archivée dans
+\texttt{legacy/} et n'est plus maintenue. Voir §\ref{sec:migration}.
 
 \paragraph[Lim]{Limitations}
 Le balayage fréquentiel est logarithmique uniforme (\commandBox{omega
@@ -297,18 +299,21 @@ ci-dessous (code affiché = code compilé).
 \exempleDoc[6]{abaque-tr2}{11}
 
 % ================================================================
-\section{Migration depuis \texttt{amBodegraph}}
+\section{Migration depuis \texttt{bodegraph}}
 \label{sec:migration}
 % ================================================================
 
-\texttt{amBodegraph} (v1.01, dossier \texttt{legacy/}) traçait les
-diagrammes via gnuplot invoqué par \texttt{-shell-escape}. \texttt{amFRF}
-en reprend tous les usages sans aucune dépendance :
+Le package \texttt{bodegraph} du CTAN traçait les diagrammes via gnuplot
+invoqué par \texttt{-shell-escape} (fichiers \texttt{.gnuplot}/
+\texttt{.table} générés à la compilation). Une copie locale légèrement
+modifiée (v1.01) est conservée dans le dossier \texttt{legacy/}.
+\texttt{amFRF} en reprend tous les usages en pur
+pgfkeys/pgfplots, sans aucune dépendance :
 
 \begin{center}
 \begin{tabular}{@{}ll@{}}
 \toprule
-\textbf{\texttt{amBodegraph}} & \textbf{Équivalent \texttt{amFRF}} \\
+\textbf{\texttt{bodegraph}} & \textbf{Équivalent \texttt{amFRF}} \\
 \midrule
 Bode réel + asymptotique & \commandBox{amBode} +
   \commandBox{mode=both} \\
